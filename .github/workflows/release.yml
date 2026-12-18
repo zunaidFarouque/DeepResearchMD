@@ -22,7 +22,7 @@ jobs:
           node-version: "22"
 
       - name: Run unit tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
 
       - name: Package production extension ZIP
         id: package
