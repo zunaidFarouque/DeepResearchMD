@@ -606,6 +606,7 @@ body {
 
 .prose deep-research-source-lists img,
 .prose .deep-research-source-lists img {
+  order: 1;
   width: 15px;
   height: 15px;
   min-width: 15px;
@@ -618,28 +619,39 @@ body {
   flex-shrink: 0;
 }
 
-.prose deep-research-source-lists .display-name,
-.prose deep-research-source-lists .domain,
-.prose .deep-research-source-lists .display-name,
-.prose .deep-research-source-lists .domain {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .prose deep-research-source-lists .sub-title,
 .prose deep-research-source-lists .title,
 .prose .deep-research-source-lists .sub-title,
 .prose .deep-research-source-lists .title {
+  order: 2;
   font-size: 12.5px;
-  color: var(--text-secondary);
+  font-weight: 500;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
+}
+
+.prose deep-research-source-lists .display-name,
+.prose deep-research-source-lists .domain,
+.prose .deep-research-source-lists .display-name,
+.prose .deep-research-source-lists .domain {
+  order: 3;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.prose deep-research-source-lists .display-name::before,
+.prose deep-research-source-lists .domain::before,
+.prose .deep-research-source-lists .display-name::before,
+.prose .deep-research-source-lists .domain::before {
+  content: "- ";
+  color: var(--text-muted);
 }
 
 /* ── Sandboxed Visual Reports ───────────────────────────────── */

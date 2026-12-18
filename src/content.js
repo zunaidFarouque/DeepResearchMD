@@ -213,10 +213,20 @@
     return "Gemini Report";
   }
 
-  function extractSources() {
-    const container = document.querySelector(
-      "deep-research-source-lists, .deep-research-source-lists"
+  function findSourceListsContainer() {
+    const panel =
+      (lastClickedReportContainer &&
+        document.contains(lastClickedReportContainer) &&
+        lastClickedReportContainer.closest("deep-research-immersive-panel")) ||
+      document.querySelector("deep-research-immersive-panel");
+    return (
+      (panel && panel.querySelector("deep-research-source-lists, .deep-research-source-lists")) ||
+      document.querySelector("deep-research-source-lists, .deep-research-source-lists")
     );
+  }
+
+  function extractSources() {
+    const container = findSourceListsContainer();
     if (!container) {
       return { sourcesTitle: "Sources", sources: [] };
     }
@@ -347,10 +357,8 @@
       window.VisualCleaner.replaceWebPreviewsWithVisualMarkers(clone, visualSources);
     }
 
-    // Append cloned source list HTML so left-pane preview displays sources with preview styling
-    const sourceListEl = document.querySelector(
-      "deep-research-source-lists, .deep-research-source-lists"
-    );
+    // Append cloned source list HTML so left-pane preview displays used sources 1-to-1 with right pane
+    const sourceListEl = findSourceListsContainer();
     if (sourceListEl) {
       const sourceClone = sourceListEl.cloneNode(true);
       const headingBtn = sourceClone.querySelector('[data-test-id="used-sources-button"]');
@@ -358,6 +366,15 @@
         const h3 = document.createElement("h3");
         h3.textContent = headingBtn.textContent.trim() || "Sources";
         headingBtn.replaceWith(h3);
+      }
+      // Remove secondary "other/unused sources" lists so left pane matches 1..N used sources
+      const extraLists = sourceClone.querySelectorAll(".source-list:not(.used-sources)");
+      for (let i = 0; i < extraLists.length; i++) {
+        extraLists[i].remove();
+      }
+      const extraBtns = sourceClone.querySelectorAll("button:not([data-test-id='used-sources-button'])");
+      for (let i = 0; i < extraBtns.length; i++) {
+        extraBtns[i].remove();
       }
       clone.appendChild(sourceClone);
     }
