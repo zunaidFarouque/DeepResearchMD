@@ -7,6 +7,67 @@
 
   let lastClickedReportContainer = null;
 
+  function isChineseUi() {
+    const lang = (document.documentElement.lang || navigator.language || "").toLowerCase();
+    return lang.startsWith("zh");
+  }
+
+  function injectHostStyles() {
+    if (document.getElementById("drm-host-styles")) return;
+    const style = document.createElement("style");
+    style.id = "drm-host-styles";
+    style.textContent = `
+      @keyframes drm-subtle-glow {
+        0%, 100% { box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.22); }
+        50% { box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.38); }
+      }
+      [data-test-id="export-menu-button"][data-drm-tracked="1"] {
+        border-radius: 999px;
+        animation: drm-subtle-glow 3.6s ease-in-out infinite;
+      }
+      #drm-page-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(8px);
+        z-index: 2147483647;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: #18181b;
+        color: #fafafa;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+        font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      #drm-page-toast.drm-visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function showPageToast(message) {
+    let toast = document.getElementById("drm-page-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "drm-page-toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add("drm-visible");
+    clearTimeout(toast._drmTimer);
+    toast._drmTimer = setTimeout(() => {
+      toast.classList.remove("drm-visible");
+    }, 3000);
+  }
+
   function isSafeUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return false;
     const trimmed = rawUrl.trim();
@@ -40,16 +101,38 @@
     }
     try {
       const stored = window.localStorage.getItem("Bard-Color-Theme");
-      if (stored && stored.toLowerCase().includes("dark")) return "dark";
+      if (stored === "Bard-Dark-Theme" || (stored && stored.toLowerCase().includes("dark"))) return "dark";
+      if (stored === "Bard-Light-Theme" || (stored && stored.toLowerCase().includes("light"))) return "light";
     } catch {
       // Ignore storage access errors
     }
-    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
-    }
-    return "light";
+    return "system";
   }
 
+  function extractAccountEmail() {
+    const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+    const candidates = document.querySelectorAll("[aria-label], [data-email], [title]");
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      const vals = [
+        el.getAttribute("data-email"),
+        el.getAttribute("aria-label"),
+        el.getAttribute("title")
+      ];
+      for (const v of vals) {
+        if (!v) continue;
+        const m = v.match(emailRe);
+        if (m) return m[0];
+      }
+    }
+    return "";
+  }
+
+  function extractLanguage() {
+    const raw = (document.documentElement.lang || navigator.language || "en").trim();
+    const primary = raw.split(/[-_]/)[0].toLowerCase();
+    return primary || "en";
+  }
   function resolveReportContainerFromButton(btn) {
     if (!btn || typeof btn.closest !== "function") return null;
     const direct = btn.closest(
@@ -163,7 +246,7 @@
         sources.push({
           type: "web",
           index,
-          title: (titleEl && titleEl.textContent.trim()) || domainEl?.textContent.trim() || `Source ${index}`,
+          title: (titleEl && titleEl.textContent.trim()) || "Unknown",
           domain: (domainEl && domainEl.textContent.trim()) || "",
           url
         });
@@ -172,7 +255,7 @@
         sources.push({
           type: "file",
           index,
-          title: (titleEl && titleEl.textContent.trim()) || `Source ${index}`,
+          title: (titleEl && titleEl.textContent.trim()) || "Unknown",
           domain: "",
           url: ""
         });
@@ -219,7 +302,7 @@
       }
     }
 
-    const deadline = Date.now() + 2500;
+    const deadline = Date.now() + 4000;
     while (missing.length > 0 && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 250));
       sources = await requestVisualSources();
@@ -230,7 +313,7 @@
       for (const wp of missing) {
         const iframe = wp.querySelector("iframe");
         const src = iframe ? iframe.getAttribute("src") || iframe.src || "" : "(no src)";
-        console.warn("[DeepResearchMD] Missing visual frame:", src);
+        console.debug("[DeepResearchMD] Missing visual frame:", src);
       }
     }
 
@@ -243,7 +326,12 @@
     const junkSelectors = [
       "deep-research-source-lists",
       ".deep-research-source-lists",
+      "deep-research-panel-toolbar",
+      ".share-export-toolbar",
       '[class*="toolbar"]',
+      '[class*="thinking-panel"]',
+      '[class*="research-process"]',
+      "thinking-panel",
       '[class*="thinking"]',
       "model-thoughts",
       ".thoughts-container"
@@ -257,6 +345,21 @@
 
     if (window.VisualCleaner) {
       window.VisualCleaner.replaceWebPreviewsWithVisualMarkers(clone, visualSources);
+    }
+
+    // Append cloned source list HTML so left-pane preview displays sources with preview styling
+    const sourceListEl = document.querySelector(
+      "deep-research-source-lists, .deep-research-source-lists"
+    );
+    if (sourceListEl) {
+      const sourceClone = sourceListEl.cloneNode(true);
+      const headingBtn = sourceClone.querySelector('[data-test-id="used-sources-button"]');
+      if (headingBtn) {
+        const h3 = document.createElement("h3");
+        h3.textContent = headingBtn.textContent.trim() || "Sources";
+        headingBtn.replaceWith(h3);
+      }
+      clone.appendChild(sourceClone);
     }
 
     return clone.innerHTML;
@@ -278,8 +381,9 @@
       title,
       url: normalizeGeminiUrl(window.location.href),
       platform: "Gemini Deep Research",
+      account: extractAccountEmail(),
       theme: detectGeminiTheme(),
-      language: document.documentElement.lang || "en",
+      language: extractLanguage(),
       exportedAt: new Date().toISOString(),
       html,
       sourcesTitle,
@@ -322,32 +426,63 @@
     const divider = document.createElement("div");
     divider.setAttribute("role", "separator");
     divider.style.cssText =
-      "height: 1px; margin: 4px 0; background: currentColor; opacity: 0.14;";
+      "height: 1px; margin: 6px 12px; background: currentColor; opacity: 0.12;";
 
     const item = document.createElement("button");
     item.type = "button";
     item.setAttribute("role", "menuitem");
     item.setAttribute("data-test-id", "drm-export-markdown-button");
     item.className = "mat-mdc-menu-item mat-focus-indicator";
-    item.style.cssText =
-      "display: flex; align-items: center; gap: 12px; width: 100%; padding: 0 16px; min-height: 44px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;";
+    item.style.cssText = [
+      "display: flex",
+      "align-items: center",
+      "justify-content: space-between",
+      "gap: 10px",
+      "width: calc(100% - 16px)",
+      "margin: 4px 8px",
+      "padding: 8px 10px",
+      "min-height: 40px",
+      "border: 1px solid rgba(128, 128, 128, 0.2)",
+      "border-radius: 8px",
+      "background: rgba(128, 128, 128, 0.06)",
+      "color: inherit",
+      "font: 500 13.5px/1.2 inherit",
+      "text-align: left",
+      "cursor: pointer",
+      "transition: background 0.15s ease, border-color 0.15s ease"
+    ].join("; ");
 
-    const iconSpan = document.createElement("span");
-    iconSpan.textContent = "⬇";
-    iconSpan.setAttribute("aria-hidden", "true");
-    iconSpan.style.cssText = "font-size: 16px; width: 20px; text-align: center; opacity: 0.85;";
+    const leftWrap = document.createElement("span");
+    leftWrap.style.cssText = "display: inline-flex; align-items: center; gap: 10px; min-width: 0;";
+
+    const iconBadge = document.createElement("span");
+    iconBadge.setAttribute("aria-hidden", "true");
+    iconBadge.style.cssText =
+      "display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(99, 102, 241, 0.14); color: inherit; flex-shrink: 0;";
+    iconBadge.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8m0 0-3-3m3 3 3-3M3 13.5h10"/></svg>';
 
     const labelSpan = document.createElement("span");
-    labelSpan.textContent = "Export to Markdown";
+    labelSpan.textContent = isChineseUi() ? "导出为 Markdown" : "Export to Markdown";
 
-    item.appendChild(iconSpan);
-    item.appendChild(labelSpan);
+    leftWrap.appendChild(iconBadge);
+    leftWrap.appendChild(labelSpan);
+
+    const badgePill = document.createElement("span");
+    badgePill.textContent = "MD";
+    badgePill.style.cssText =
+      "font-size: 10px; font-weight: 700; letter-spacing: 0.05em; padding: 2px 6px; border-radius: 999px; border: 1px solid rgba(128, 128, 128, 0.28); opacity: 0.78; flex-shrink: 0;";
+
+    item.appendChild(leftWrap);
+    item.appendChild(badgePill);
 
     item.addEventListener("mouseenter", () => {
-      item.style.background = "rgba(128, 128, 128, 0.12)";
+      item.style.background = "rgba(128, 128, 128, 0.14)";
+      item.style.borderColor = "rgba(128, 128, 128, 0.36)";
     });
     item.addEventListener("mouseleave", () => {
-      item.style.background = "transparent";
+      item.style.background = "rgba(128, 128, 128, 0.06)";
+      item.style.borderColor = "rgba(128, 128, 128, 0.2)";
     });
     item.addEventListener("click", (e) => {
       e.preventDefault();
@@ -356,6 +491,10 @@
       if (backdrop) backdrop.click();
       runExportPipeline().catch((err) => {
         console.error("[DeepResearchMD] Export failed:", err);
+        const msg = isChineseUi()
+          ? "导出失败：请刷新页面后重试。"
+          : "Export failed: unable to extract or store report.";
+        showPageToast(msg);
       });
     });
 
@@ -364,6 +503,7 @@
   }
 
   function startObserver() {
+    injectHostStyles();
     bindExportButtonTracking(document);
 
     const observer = new MutationObserver((mutations) => {

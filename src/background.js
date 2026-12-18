@@ -105,11 +105,23 @@
     }
 
     if (message.type === "STORE_PREVIEW_DATA") {
-      await storage.set({ previewData: message.data || null });
-      if (typeof openPreview === "function") {
-        await openPreview();
+      try {
+        await storage.set({ previewData: message.data || null });
+        if (typeof openPreview === "function") {
+          await openPreview();
+        }
+        return { ok: true };
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        if (/quota/i.test(msg)) {
+          const payloadSize = new Blob([JSON.stringify(message.data || {})]).size;
+          if (typeof openPreview === "function") {
+            await openPreview(`?error=quota&size=${payloadSize}`);
+          }
+          return { ok: false, error: msg, quotaExceeded: true };
+        }
+        throw err;
       }
-      return { ok: true };
     }
 
     if (message.type === "CACHE_VISUAL_SOURCE") {
@@ -127,8 +139,8 @@
 
   if (typeof chrome !== "undefined" && chrome.runtime && chrome.storage) {
     const storage = chrome.storage.local;
-    const openPreview = async () => {
-      await chrome.tabs.create({ url: chrome.runtime.getURL("src/preview.html") });
+    const openPreview = async (query = "") => {
+      await chrome.tabs.create({ url: chrome.runtime.getURL(`src/preview.html${query}`) });
     };
 
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

@@ -172,7 +172,7 @@ test("convertHtmlToMarkdown handles nested lists, citations, frontmatter, and so
     sources: [{ index: 1, title: "NREL Report", domain: "nrel.gov", url: "https://nrel.gov/report" }]
   });
 
-  assert.match(markdown, /^---\ntitle: "Study"\nsource: "https:\/\/gemini\.google\.com\/app\/123"\nplatform: "Gemini Deep Research"\nexporter: "DeepResearchMD"\n---/);
+  assert.match(markdown, /^---\ntitle: "Study"\nsource: "https:\/\/gemini\.google\.com\/app\/123"\nplatform: "Gemini Deep Research"\nexporter: "DeepResearchMD 1\.0"\n---/);
   assert.match(markdown, /3\. First\[\^1\]\n  - Nested item/);
   assert.doesNotMatch(markdown, /Copy/);
   assert.match(markdown, /### References\n\n\[\^1\]: \[NREL Report\]\(https:\/\/nrel\.gov\/report\) - nrel\.gov/);
@@ -192,4 +192,31 @@ test("convertHtmlToMarkdown handles drm-visual-report in compact, raw, and off m
 
   const offRes = convertHtmlToMarkdown(dom, { visualMode: "off" });
   assert.equal(offRes.markdown, "");
+});
+
+test("convertHtmlToMarkdown handles grouped/duplicate/invalid citations, source escaping, and CJK TOC", () => {
+  const dom = createMiniDom(`
+    <h1>Main</h1>
+    <h2>Sub Section</h2>
+    <h3>中文标题</h3>
+    <p>Claim<source-footnote><sup data-turn-source-index="1">1</sup></source-footnote><source-footnote><sup data-turn-source-index="3">3</sup></source-footnote> repeated<source-footnote>1</source-footnote> noise<source-footnote><span>?</span></source-footnote>.</p>
+  `);
+
+  const { markdown } = convertHtmlToMarkdown(dom, {
+    includeCitations: true,
+    includeSources: true,
+    includeToc: true,
+    tocLinks: true,
+    sources: [
+      { type: "web", index: 1, title: "Report [2025]", domain: "example.com", url: "https://example.com/a (1).pdf" },
+      { type: "web", index: 2, title: "Unknown", domain: "bad.org", url: "" },
+      { type: "file", index: 3, title: "Local.pdf", domain: "", url: "" }
+    ]
+  });
+
+  assert.match(markdown, /Claim\[\^1\]\[\^3\] repeated\[\^1\] noise\./);
+  assert.match(markdown, /## Table of Contents\n\n- \[Sub Section\]\(#sub-section\)\n  - \[中文标题\]\(#中文标题\)/);
+  assert.match(markdown, /\[\^1\]: \[Report \\\[2025\\\]\]\(<https:\/\/example\.com\/a \(1\)\.pdf>\) - example\.com/);
+  assert.match(markdown, /\[\^2\]: Unknown - bad\.org/);
+  assert.match(markdown, /\[\^3\]: Local\.pdf/);
 });

@@ -39,10 +39,40 @@
     return String(text || "")
       .toLowerCase()
       .trim()
-      .replace(/[^\w\s-]/g, "")
+      .replace(/[^\w\s\u4e00-\u9fff-]/g, "")
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-")
       .replace(/^-|-$/g, "");
+  }
+
+  function formatLocalTimestamp(raw) {
+    const d = raw ? new Date(raw) : new Date();
+    if (Number.isNaN(d.getTime())) return String(raw || "");
+    const pad = (n) => String(n).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const mm = pad(d.getMonth() + 1);
+    const dd = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const min = pad(d.getMinutes());
+    const ss = pad(d.getSeconds());
+    const offsetMin = -d.getTimezoneOffset();
+    const sign = offsetMin >= 0 ? "+" : "-";
+    const absMin = Math.abs(offsetMin);
+    const offH = pad(Math.floor(absMin / 60));
+    const offM = pad(absMin % 60);
+    return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss} ${sign}${offH}:${offM}`;
+  }
+
+  function escapeMarkdownLinkText(text) {
+    return String(text || "").replace(/[\\[\]]/g, "\\$&");
+  }
+
+  function formatMarkdownLinkUrl(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (/[\s()]/.test(url)) {
+      return `<${url.replace(/>/g, "%3E")}>`;
+    }
+    return url;
   }
 
   function getFenceForContent(content) {
@@ -98,10 +128,10 @@
       lines.push(`account: ${escapeYamlString(meta.account)}`);
     }
     if (fields.exportedAt !== false && meta.exportedAt) {
-      lines.push(`exported_at: ${escapeYamlString(meta.exportedAt)}`);
+      lines.push(`exportedAt: ${escapeYamlString(formatLocalTimestamp(meta.exportedAt))}`);
     }
     if (fields.exporter !== false) {
-      lines.push(`exporter: ${escapeYamlString("DeepResearchMD")}`);
+      lines.push(`exporter: ${escapeYamlString("DeepResearchMD 1.0")}`);
     }
 
     if (lines.length === 1) return "";
@@ -115,11 +145,16 @@
     for (let i = 0; i < sources.length; i++) {
       const s = sources[i];
       const idx = s.index != null ? s.index : i + 1;
-      if (s.url && isSafeHref(s.url)) {
-        const domainSuffix = s.domain ? ` - ${s.domain}` : "";
-        lines.push(`[^${idx}]: [${s.title || s.url}](${s.url})${domainSuffix}`);
+      const title = s.title || "Unknown";
+      const domainSuffix = s.domain ? ` - ${s.domain}` : "";
+      if (s.type !== "file" && s.url && isSafeHref(s.url)) {
+        const escapedTitle = escapeMarkdownLinkText(title);
+        const formattedUrl = formatMarkdownLinkUrl(s.url);
+        lines.push(`[^${idx}]: [${escapedTitle}](${formattedUrl})${domainSuffix}`);
+      } else if (s.type !== "file") {
+        lines.push(`[^${idx}]: ${title}${domainSuffix}`);
       } else {
-        lines.push(`[^${idx}]: ${s.title || `Source ${idx}`}`);
+        lines.push(`[^${idx}]: ${title}`);
       }
     }
     return lines.join("\n");
@@ -128,10 +163,11 @@
   function buildTocMarkdown(headings, tocLinks) {
     const entries = headings.filter((h) => h.level >= 2);
     if (entries.length === 0) return "";
+    const minLevel = Math.min(...entries.map((h) => h.level));
     const lines = ["## Table of Contents", ""];
     for (let i = 0; i < entries.length; i++) {
       const h = entries[i];
-      const indent = "  ".repeat(Math.max(0, h.level - 2));
+      const indent = "  ".repeat(Math.max(0, h.level - minLevel));
       const label = tocLinks ? `[${h.text}](#${slugifyHeading(h.text)})` : h.text;
       lines.push(`${indent}- ${label}`);
     }
@@ -202,33 +238,52 @@
     }
 
     function renderTable(tableEl, ctx) {
-      const rows = Array.from(tableEl.querySelectorAll("tr"));
-      if (rows.length === 0) return "";
+      const allRows = Array.from(tableEl.querySelectorAll("tr"));
+      if (allRows.length === 0) return "";
 
-      const parsedRows = rows.map((tr) => {
-        const cells = Array.from(tr.children).filter(
+      const theadRow = tableEl.querySelector("thead tr");
+      const headerTr = theadRow || allRows[0];
+      const tbodyRows = Array.from(tableEl.querySelectorAll("tbody tr"));
+      const rawBodyTrs =
+        tbodyRows.length > 0
+          ? tbodyRows
+          : allRows.filter((tr) => tr !== headerTr);
+
+      const getCells = (tr) =>
+        Array.from(tr.children).filter(
           (c) => c.tagName && (c.tagName.toLowerCase() === "th" || c.tagName.toLowerCase() === "td")
         );
-        return cells.map((cell) => {
-          const paragraphs = Array.from(cell.children).filter(
-            (c) => c.tagName && c.tagName.toLowerCase() === "p"
-          );
-          let cellText = "";
-          if (paragraphs.length > 1) {
-            cellText = paragraphs
-              .map((p) => renderChildren(p, { ...ctx, inTableCell: true }).trim())
-              .filter(Boolean)
-              .join("<br>");
-          } else {
-            cellText = renderChildren(cell, { ...ctx, inTableCell: true })
-              .replace(/\n+/g, "<br>")
-              .trim();
-          }
-          return cellText.replace(/\|/g, "\\|");
-        });
-      });
 
-      const colCount = Math.max(...parsedRows.map((r) => r.length), 0);
+      const formatCell = (cell, isHeader) => {
+        const paragraphs = Array.from(cell.children).filter(
+          (c) => c.tagName && c.tagName.toLowerCase() === "p"
+        );
+        let cellText = "";
+        if (paragraphs.length > 1) {
+          cellText = paragraphs
+            .map((p) => renderChildren(p, { ...ctx, inTableCell: true }).trim())
+            .filter(Boolean)
+            .join(isHeader ? " " : "<br>");
+        } else {
+          cellText = renderChildren(cell, { ...ctx, inTableCell: true }).trim();
+          if (isHeader) {
+            cellText = cellText.replace(/\s*\n+\s*/g, " ");
+          } else {
+            cellText = cellText.replace(/\n{2,}/g, "<br>").replace(/\n/g, "<br>");
+          }
+        }
+        return cellText.replace(/\|/g, "\\|");
+      };
+
+      const headerCells = getCells(headerTr).map((c) => formatCell(c, true));
+      const bodyParsed = [];
+      for (let i = 0; i < rawBodyTrs.length; i++) {
+        const cells = getCells(rawBodyTrs[i]);
+        if (cells.length === 0) continue;
+        bodyParsed.push(cells.map((c) => formatCell(c, false)));
+      }
+
+      const colCount = Math.max(headerCells.length, ...bodyParsed.map((r) => r.length), 0);
       if (colCount === 0) return "";
 
       const padRow = (r) => {
@@ -237,9 +292,9 @@
         return `| ${copy.join(" | ")} |`;
       };
 
-      const headerRow = padRow(parsedRows[0]);
+      const headerRow = padRow(headerCells);
       const sepRow = `| ${Array(colCount).fill("---").join(" | ")} |`;
-      const bodyRows = parsedRows.slice(1).map(padRow);
+      const bodyRows = bodyParsed.map(padRow);
 
       return `\n\n${[headerRow, sepRow, ...bodyRows].join("\n")}\n\n`;
     }
@@ -272,7 +327,8 @@
         lines.push([firstLine, ...rest].join("\n"));
       }
 
-      const block = lines.join("\n");
+      const hasMultiline = lines.some((l) => l.includes("\n"));
+      const block = lines.join(hasMultiline && lines.length > 1 ? "\n\n" : "\n");
       return ctx.listDepth > 0 ? `\n${block}` : `\n\n${block}\n\n`;
     }
 
@@ -323,7 +379,12 @@
 
       const tag = node.tagName.toLowerCase();
 
-      if (node.classList && node.classList.contains("drm-visual-report")) {
+      if (
+        node.classList &&
+        (node.classList.contains("drm-visual-report") ||
+          node.classList.contains("ext-visual-report") ||
+          node.classList.contains("deepmark-visual-report"))
+      ) {
         return renderVisualMarker(node);
       }
 
@@ -337,11 +398,11 @@
 
       if (tag === "source-footnote" || (node.classList && node.classList.contains("source-footnote"))) {
         if (!opts.includeCitations) return "";
-        const idxAttr = node.getAttribute && node.getAttribute("data-turn-source-index");
         const sup = node.querySelector && node.querySelector("sup");
-        const idx = (idxAttr || (sup && sup.textContent) || node.textContent || "").trim();
-        const num = idx.replace(/[^\d]/g, "");
-        return num ? `[^${num}]` : "";
+        const target = sup || node;
+        const idxAttr = target.getAttribute && target.getAttribute("data-turn-source-index");
+        const rawIdx = (idxAttr != null ? idxAttr : target.textContent || "").trim();
+        return /^[1-9]\d*$/.test(rawIdx) ? `[^${rawIdx}]` : "";
       }
 
       if (tag === "code-block" || (node.classList && node.classList.contains("code-block"))) {

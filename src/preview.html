@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>DeepResearchMD — Export Preview</title>
   <link rel="stylesheet" href="../vendor/katex/katex.min.css">
   <link rel="stylesheet" href="preview.css">
@@ -13,103 +14,265 @@
       <img src="../icons/icon-48.png" alt="DeepResearchMD" class="brand-icon">
       <div class="brand-text">
         <span class="brand-name">DeepResearchMD</span>
-        <span class="brand-sub" id="report-meta-summary">Loading report…</span>
+        <span class="brand-sub" data-i18n="brandSubtitle">Gemini Deep Research → Markdown</span>
       </div>
     </div>
 
     <div class="toolbar-actions">
-      <div class="filename-group">
+      <!-- Language Switcher -->
+      <div class="dropdown" id="lang-dropdown">
+        <button id="btn-lang" type="button" class="btn btn-icon-label" aria-haspopup="menu" aria-expanded="false" title="Language">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25"/>
+            <path d="M1.75 8h12.5M8 1.75a9.5 9.5 0 0 1 0 12.5M8 1.75a9.5 9.5 0 0 0 0 12.5"/>
+          </svg>
+          <span id="lang-current-label">Auto</span>
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 6 4 4 4-4"/>
+          </svg>
+        </button>
+        <div id="lang-menu" class="dropdown-menu" role="menu" hidden>
+          <button type="button" class="dropdown-item" role="menuitemradio" data-lang="auto">Auto</button>
+          <button type="button" class="dropdown-item" role="menuitemradio" data-lang="en">EN · English</button>
+          <button type="button" class="dropdown-item" role="menuitemradio" data-lang="zh">中文 · 简体</button>
+        </div>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div class="dropdown" id="theme-dropdown">
+        <button id="btn-theme" type="button" class="btn btn-icon" aria-haspopup="menu" aria-expanded="false" title="Theme">
+          <svg id="theme-icon-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.2"/>
+            <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9"/>
+          </svg>
+        </button>
+        <div id="theme-menu" class="dropdown-menu" role="menu" hidden>
+          <button type="button" class="dropdown-item" role="menuitemradio" data-theme-choice="system" data-i18n="themeSystem">System</button>
+          <button type="button" class="dropdown-item" role="menuitemradio" data-theme-choice="light" data-i18n="themeLight">Light</button>
+          <button type="button" class="dropdown-item" role="menuitemradio" data-theme-choice="dark" data-i18n="themeDark">Dark</button>
+        </div>
+      </div>
+
+      <!-- Settings Dropdown -->
+      <div class="dropdown" id="settings-dropdown">
+        <button id="btn-settings" type="button" class="btn btn-icon-label" aria-expanded="false" aria-controls="settings-panel">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.7 1.8h2.6l.4 1.6c.4.15.8.38 1.15.66l1.55-.48 1.3 2.25-1.15 1.12c.06.42.06.86 0 1.28l1.15 1.12-1.3 2.25-1.55-.48c-.35.28-.75.5-1.15.66l-.4 1.6H6.7l-.4-1.6a4.7 4.7 0 0 1-1.15-.66l-1.55.48-1.3-2.25 1.15-1.12a4.7 4.7 0 0 1 0-1.28L2.3 5.83l1.3-2.25 1.55.48c.35-.28.75-.5 1.15-.66l.4-1.6Z"/>
+            <circle cx="8" cy="8" r="2"/>
+          </svg>
+          <span data-i18n="settings">Settings</span>
+        </button>
+
+        <aside id="settings-panel" class="settings-panel" aria-label="Export Settings" hidden>
+          <div class="settings-panel-header">
+            <div class="settings-modal-title">
+              <span data-i18n="exportSettings">Export Settings</span>
+            </div>
+            <button id="btn-settings-close" type="button" class="icon-close" aria-label="Close settings">×</button>
+          </div>
+
+          <div class="settings-panel-body">
+            <!-- Content Section Card -->
+            <div class="section-card" data-section="content">
+              <button type="button" class="section-card-header" aria-expanded="true">
+                <span class="section-title-wrap">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 4h10M3 8h10M3 12h6"/>
+                  </svg>
+                  <span data-i18n="secContent">Content</span>
+                </span>
+                <span class="section-right">
+                  <span class="count-badge" id="badge-content-count">3/4</span>
+                  <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m4 6 4 4 4-4"/>
+                  </svg>
+                </span>
+              </button>
+
+              <div class="section-card-body">
+                <div class="tree-group">
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-sources" checked>
+                    <span data-i18n="optSources">Sources</span>
+                  </label>
+                  <label class="toggle-row tree-child" id="row-citations">
+                    <input type="checkbox" id="opt-citations" checked>
+                    <span data-i18n="optCitations">Inline Citations</span>
+                  </label>
+                </div>
+
+                <div class="tree-group">
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-toc">
+                    <span data-i18n="optToc">Table of Contents</span>
+                  </label>
+                  <label class="toggle-row tree-child" id="row-toc-links">
+                    <input type="checkbox" id="opt-toc-links" checked>
+                    <span data-i18n="optTocLinks">Clickable TOC Links</span>
+                  </label>
+                </div>
+
+                <div class="control-block">
+                  <span class="control-label" data-i18n="optVisualMode">Visual Reports</span>
+                  <div class="segmented seg-full" id="seg-visual-mode" role="radiogroup" aria-label="Visual Reports Mode">
+                    <button type="button" class="seg-btn active" data-value="compact" data-i18n="visCompact">AI-Compact</button>
+                    <button type="button" class="seg-btn" data-value="raw" data-i18n="visRaw">Raw HTML</button>
+                    <button type="button" class="seg-btn" data-value="off" data-i18n="visOff">Off</button>
+                  </div>
+                </div>
+
+                <div class="control-block" id="image-mode-block">
+                  <span class="control-label" data-i18n="optImageMode">Images</span>
+                  <div class="segmented seg-full" id="seg-image-mode" role="radiogroup" aria-label="Images Mode">
+                    <button type="button" class="seg-btn active" data-value="zip">ZIP</button>
+                    <button type="button" class="seg-btn" data-value="base64">Base64</button>
+                    <button type="button" class="seg-btn" data-value="off" data-i18n="visOff">Off</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Frontmatter Section Card -->
+            <div class="section-card" data-section="frontmatter">
+              <button type="button" class="section-card-header" aria-expanded="true">
+                <span class="section-title-wrap">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/>
+                    <path d="M5 6h6M5 9h4"/>
+                  </svg>
+                  <span data-i18n="secFrontmatter">Frontmatter</span>
+                </span>
+                <span class="section-right">
+                  <span class="count-badge" id="badge-fm-count">Off</span>
+                  <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m4 6 4 4 4-4"/>
+                  </svg>
+                </span>
+              </button>
+
+              <div class="section-card-body">
+                <div class="tree-group">
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-fm-enabled">
+                    <span data-i18n="optFmEnabled">Enable Frontmatter</span>
+                  </label>
+                  <div class="fm-tree-list" id="fm-fields-list">
+                    <label class="toggle-row tree-child mono-label"><input type="checkbox" id="opt-fm-title" checked><span>title</span></label>
+                    <label class="toggle-row tree-child mono-label"><input type="checkbox" id="opt-fm-source" checked><span>source</span></label>
+                    <label class="toggle-row tree-child mono-label"><input type="checkbox" id="opt-fm-platform" checked><span>platform</span></label>
+                    <label class="toggle-row tree-child mono-label" id="row-fm-account" hidden><input type="checkbox" id="opt-fm-account"><span>account</span></label>
+                    <label class="toggle-row tree-child mono-label"><input type="checkbox" id="opt-fm-exportedAt" checked><span>exportedAt</span></label>
+                    <label class="toggle-row tree-child mono-label"><input type="checkbox" id="opt-fm-exporter" checked><span>exporter</span></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-panel-footer">
+            <button id="btn-reset-prefs" type="button" class="link-btn" data-i18n="resetDefaults">Reset defaults</button>
+            <div class="settings-footer-right">
+              <a href="https://github.com/issues" target="_blank" rel="noopener noreferrer" class="link-muted" data-i18n="sendFeedback">Send feedback</a>
+              <span class="autosave-tag" data-i18n="autoSaved">Auto-saved</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Editable Filename + Suffix Pill -->
+      <div class="filename-group" id="filename-group">
         <label for="filename-input" class="sr-only">Export filename</label>
         <input id="filename-input" type="text" class="filename-input" spellcheck="false" placeholder="gemini-report">
         <span class="filename-ext" id="filename-ext">.md</span>
       </div>
 
-      <button id="btn-settings" type="button" class="btn btn-ghost" aria-expanded="false" aria-controls="settings-drawer">
-        Settings
-      </button>
-      <button id="btn-theme" type="button" class="btn btn-ghost" title="Toggle Dark/Light Theme">
-        Theme
-      </button>
-      <button id="btn-copy" type="button" class="btn btn-secondary">
-        Copy
-      </button>
+      <!-- Primary Download CTA -->
       <button id="btn-download" type="button" class="btn btn-primary">
-        Download .md
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 2.25v8.25m0 0-3.25-3.25M8 10.5l3.25-3.25M2.75 13.5h10.5"/>
+        </svg>
+        <span id="btn-download-label">Download .md</span>
       </button>
     </div>
   </header>
 
-  <section id="settings-drawer" class="settings-drawer" hidden>
-    <div class="settings-grid">
-      <div class="settings-group">
-        <h3>Structure</h3>
-        <label class="toggle"><input type="checkbox" id="opt-citations" checked> Inline Citations ([^n])</label>
-        <label class="toggle"><input type="checkbox" id="opt-sources" checked> Sources Footer</label>
-        <label class="toggle"><input type="checkbox" id="opt-toc"> Table of Contents</label>
-        <label class="toggle"><input type="checkbox" id="opt-toc-links" checked> TOC Anchor Links</label>
-        <label class="toggle"><input type="checkbox" id="opt-sync-scroll" checked> Sync Heading Scroll</label>
-      </div>
-
-      <div class="settings-group">
-        <h3>Visual Reports &amp; Images</h3>
-        <label class="select-row">
-          <span>Visual Reports</span>
-          <select id="opt-visual-mode">
-            <option value="compact">AI-Compact</option>
-            <option value="raw">Raw HTML</option>
-            <option value="off">Off</option>
-          </select>
-        </label>
-        <label class="select-row">
-          <span>Image Handling</span>
-          <select id="opt-image-mode">
-            <option value="zip">ZIP Assets</option>
-            <option value="base64">Base64 Inline</option>
-            <option value="off">Off</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="settings-group">
-        <h3>YAML Frontmatter</h3>
-        <label class="toggle"><input type="checkbox" id="opt-fm-enabled"> Include Frontmatter</label>
-        <div class="fm-fields">
-          <label class="toggle"><input type="checkbox" id="opt-fm-title" checked> title</label>
-          <label class="toggle"><input type="checkbox" id="opt-fm-source" checked> source</label>
-          <label class="toggle"><input type="checkbox" id="opt-fm-platform" checked> platform</label>
-          <label class="toggle"><input type="checkbox" id="opt-fm-account"> account</label>
-          <label class="toggle"><input type="checkbox" id="opt-fm-exportedAt" checked> exportedAt</label>
-          <label class="toggle"><input type="checkbox" id="opt-fm-exporter" checked> exporter</label>
+  <div class="workspace-shell" id="workspace-shell">
+    <!-- Fallback State Overlay (No Data / Quota / Error) -->
+    <div id="state-fallback" class="state-fallback" hidden>
+      <div class="state-card">
+        <div class="state-icon" id="state-icon" aria-hidden="true"></div>
+        <h2 id="state-title">No Report Loaded</h2>
+        <p id="state-desc">Open a Gemini Deep Research report and click Export to Markdown from the Share &amp; Export menu.</p>
+        <div class="state-actions" id="state-actions" hidden>
+          <a href="https://github.com/issues" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" data-i18n="reportIssue">Report this issue</a>
         </div>
       </div>
     </div>
-  </section>
 
-  <main class="split-workspace">
-    <section class="pane" aria-label="Source Gemini HTML">
-      <div class="pane-header">
-        <span class="pane-title">Source · Gemini HTML</span>
-        <div class="segmented" role="tablist" aria-label="Left pane view">
-          <button type="button" class="seg-btn active" data-pane="left" data-view="rendered">Rendered</button>
-          <button type="button" class="seg-btn" data-pane="left" data-view="html">HTML</button>
+    <!-- Split-Pane Workspace -->
+    <main class="split-workspace" id="split-workspace">
+      <section class="pane pane-left" aria-label="Source Gemini HTML">
+        <div class="pane-header">
+          <div class="pane-meta">
+            <span class="pane-title" data-i18n="sourceHeader">Source · Gemini HTML</span>
+            <span class="meta-badge" id="source-size-badge">0 KB</span>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Left pane view">
+            <button type="button" class="seg-btn active" data-pane="left" data-view="rendered" data-i18n="viewRendered">Rendered</button>
+            <button type="button" class="seg-btn" data-pane="left" data-view="html" data-i18n="viewHtml">HTML</button>
+          </div>
         </div>
-      </div>
-      <div id="left-rendered" class="pane-body prose"></div>
-      <pre id="left-html" class="pane-body code-view" hidden></pre>
-    </section>
+        <div id="left-rendered" class="pane-body prose" tabindex="0"></div>
+        <pre id="left-html" class="pane-body code-view" tabindex="0" hidden></pre>
+      </section>
 
-    <section class="pane" aria-label="Output Markdown">
-      <div class="pane-header">
-        <span class="pane-title">Output · Markdown</span>
-        <div class="segmented" role="tablist" aria-label="Right pane view">
-          <button type="button" class="seg-btn active" data-pane="right" data-view="preview">Preview</button>
-          <button type="button" class="seg-btn" data-pane="right" data-view="markdown">Markdown</button>
+      <section class="pane pane-right" aria-label="Output Markdown">
+        <div class="pane-header">
+          <div class="pane-meta">
+            <span class="pane-title" data-i18n="outputHeader">Output · Markdown</span>
+            <span class="status-pill" id="output-status-pill">✓ Converted</span>
+          </div>
+          <div class="pane-controls">
+            <div class="segmented" role="tablist" aria-label="Right pane view">
+              <button type="button" class="seg-btn active" data-pane="right" data-view="preview" data-i18n="viewPreview">Preview</button>
+              <button type="button" class="seg-btn" data-pane="right" data-view="markdown" data-i18n="viewMarkdown">Markdown</button>
+            </div>
+            <button id="btn-copy" type="button" class="btn btn-copy">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                <path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5h-5.5A1.25 1.25 0 0 0 2.5 3.75v5.5a1.25 1.25 0 0 0 1.25 1.25H5.5"/>
+              </svg>
+              <span data-i18n="copy">Copy</span>
+            </button>
+          </div>
         </div>
-      </div>
-      <div id="right-preview" class="pane-body prose"></div>
-      <pre id="right-markdown" class="pane-body code-view" hidden></pre>
-    </section>
-  </main>
+        <div id="right-preview" class="pane-body prose" tabindex="0"></div>
+        <pre id="right-markdown" class="pane-body code-view" tabindex="0" hidden></pre>
+
+        <!-- Floating Sync-Scroll Toggle -->
+        <button id="btn-sync-scroll" type="button" class="sync-pill active" aria-pressed="true" title="Toggle heading-anchored scroll sync">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 3v10m0 0-2.5-2.5M5 13l2.5-2.5M11 13V3m0 0L8.5 5.5M11 3l2.5 2.5"/>
+          </svg>
+          <span data-i18n="syncScroll">Sync Scroll</span>
+        </button>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- Bottom Stats Footer -->
+  <footer class="stats-footer">
+    <span id="stats-bar" class="stats-bar">0 words · 0 chars · 0 citations · 0 sources · en</span>
+  </footer>
+
+  <!-- Centered Action Toast -->
+  <div id="action-toast" class="action-toast" role="status" aria-live="polite" hidden>
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m3.5 8.5 3 3 6-6.5"/>
+    </svg>
+    <span id="action-toast-text">Copied to clipboard</span>
+  </div>
 
   <script src="../vendor/marked/marked.umd.js"></script>
   <script src="../vendor/katex/katex.min.js"></script>
