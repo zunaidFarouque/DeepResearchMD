@@ -265,13 +265,13 @@ body {
   color: var(--text);
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
-  width: 150px;
+  width: clamp(140px, 20vw, 240px);
   outline: none;
   transition: width 0.18s ease;
 }
 
 .filename-group:focus-within .filename-input {
-  width: 240px;
+  width: clamp(180px, 26vw, 320px);
 }
 
 .filename-ext {
@@ -779,7 +779,9 @@ body {
   color: var(--text);
 }
 
-.settings-panel-body {
+.settings-theme-block {
+  padding: 2px 2px 6px;
+}
   padding: 10px;
   overflow-y: auto;
   display: flex;

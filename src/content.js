@@ -7,11 +7,6 @@
 
   let lastClickedReportContainer = null;
 
-  function isChineseUi() {
-    const lang = (document.documentElement.lang || navigator.language || "").toLowerCase();
-    return lang.startsWith("zh");
-  }
-
   function injectHostStyles() {
     if (document.getElementById("drm-host-styles")) return;
     const style = document.createElement("style");
@@ -480,7 +475,7 @@
       '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8m0 0-3-3m3 3 3-3M3 13.5h10"/></svg>';
 
     const labelSpan = document.createElement("span");
-    labelSpan.textContent = isChineseUi() ? "导出为 Markdown" : "Export to Markdown";
+    labelSpan.textContent = "Export to Markdown";
 
     leftWrap.appendChild(iconBadge);
     leftWrap.appendChild(labelSpan);
@@ -508,10 +503,7 @@
       if (backdrop) backdrop.click();
       runExportPipeline().catch((err) => {
         console.error("[DeepResearchMD] Export failed:", err);
-        const msg = isChineseUi()
-          ? "导出失败：请刷新页面后重试。"
-          : "Export failed: unable to extract or store report.";
-        showPageToast(msg);
+        showPageToast("Export failed: unable to extract or store report.");
       });
     });
 

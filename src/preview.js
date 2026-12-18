@@ -10,7 +10,6 @@
     visualMode: "compact",
     imageMode: "zip",
     theme: "system",
-    language: "auto",
     frontmatter: {
       enabled: true,
       fields: {
@@ -21,83 +20,6 @@
         exportedAt: true,
         exporter: true
       }
-    }
-  };
-
-  const I18N = {
-    en: {
-      brandSubtitle: "Gemini Deep Research → Markdown",
-      themeSystem: "System",
-      themeLight: "Light",
-      themeDark: "Dark",
-      settings: "Settings",
-      sourceHeader: "Source · Gemini HTML",
-      outputHeader: "Output · Markdown",
-      viewRendered: "Rendered",
-      viewHtml: "HTML",
-      viewPreview: "Preview",
-      viewMarkdown: "Markdown",
-      copy: "Copy",
-      syncScroll: "Sync Scroll",
-      exportSettings: "Export Settings",
-      secContent: "Content",
-      secFrontmatter: "Frontmatter",
-      optSources: "Sources",
-      optCitations: "Inline Citations",
-      optToc: "Table of Contents",
-      optTocLinks: "Clickable TOC Links",
-      optVisualMode: "Visual Reports",
-      visCompact: "AI-Compact",
-      visRaw: "Raw HTML",
-      visOff: "Off",
-      optImageMode: "Images",
-      optFmEnabled: "Enable Frontmatter",
-      resetDefaults: "Reset defaults",
-      sendFeedback: "Send feedback",
-      autoSaved: "Auto-saved",
-      reportIssue: "Report this issue",
-      converted: "✓ Converted",
-      downloadMd: "Download .md",
-      downloadZip: "Download .zip",
-      copiedToast: "Copied to clipboard",
-      downloadedPrefix: "Downloaded "
-    },
-    zh: {
-      brandSubtitle: "Gemini Deep Research → Markdown",
-      themeSystem: "跟随系统",
-      themeLight: "浅色",
-      themeDark: "深色",
-      settings: "设置",
-      sourceHeader: "来源 · Gemini HTML",
-      outputHeader: "输出 · Markdown",
-      viewRendered: "渲染视图",
-      viewHtml: "HTML",
-      viewPreview: "预览",
-      viewMarkdown: "Markdown",
-      copy: "复制",
-      syncScroll: "同步滚动",
-      exportSettings: "导出设置",
-      secContent: "内容选项",
-      secFrontmatter: "YAML 元数据",
-      optSources: "来源列表",
-      optCitations: "行内引用",
-      optToc: "目录 (TOC)",
-      optTocLinks: "可点击目录链接",
-      optVisualMode: "可视化报告",
-      visCompact: "AI 精简",
-      visRaw: "原始 HTML",
-      visOff: "关闭",
-      optImageMode: "图片处理",
-      optFmEnabled: "启用 Frontmatter",
-      resetDefaults: "恢复默认",
-      sendFeedback: "反馈建议",
-      autoSaved: "已自动保存",
-      reportIssue: "报告此问题",
-      converted: "✓ 已转换",
-      downloadMd: "下载 .md",
-      downloadZip: "下载 .zip",
-      copiedToast: "已复制到剪贴板",
-      downloadedPrefix: "已下载 "
     }
   };
 
@@ -497,14 +419,10 @@
       stateDesc: document.getElementById("state-desc"),
       stateActions: document.getElementById("state-actions"),
       splitWorkspace: document.getElementById("split-workspace"),
-      btnLang: document.getElementById("btn-lang"),
-      langMenu: document.getElementById("lang-menu"),
-      langCurrentLabel: document.getElementById("lang-current-label"),
-      btnTheme: document.getElementById("btn-theme"),
-      themeMenu: document.getElementById("theme-menu"),
       btnSettings: document.getElementById("btn-settings"),
       settingsPanel: document.getElementById("settings-panel"),
       btnSettingsClose: document.getElementById("btn-settings-close"),
+      segTheme: document.getElementById("seg-theme"),
       btnResetPrefs: document.getElementById("btn-reset-prefs"),
       filenameInput: document.getElementById("filename-input"),
       filenameExt: document.getElementById("filename-ext"),
@@ -612,32 +530,6 @@
     const sandboxFrames = new Map();
     const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-    function resolveEffectiveLang() {
-      if (prefs.language === "zh") return "zh";
-      if (prefs.language === "en") return "en";
-      const pageLang = (report.language || navigator.language || "en").toLowerCase();
-      return pageLang.startsWith("zh") ? "zh" : "en";
-    }
-
-    function t(key) {
-      const dict = I18N[resolveEffectiveLang()] || I18N.en;
-      return dict[key] || I18N.en[key] || key;
-    }
-
-    function applyTranslations() {
-      document.querySelectorAll("[data-i18n]").forEach((el) => {
-        const key = el.getAttribute("data-i18n");
-        if (key) el.textContent = t(key);
-      });
-      els.langCurrentLabel.textContent =
-        prefs.language === "auto" ? "Auto" : prefs.language === "zh" ? "中文" : "EN";
-      els.outputStatusPill.textContent = t("converted");
-      els.langMenu.querySelectorAll("[data-lang]").forEach((btn) => {
-        btn.classList.toggle("selected", btn.dataset.lang === prefs.language);
-      });
-      updateDownloadButtonLabel();
-    }
-
     function resolveEffectiveTheme() {
       if (prefs.theme === "light" || prefs.theme === "dark") return prefs.theme;
       return systemDarkQuery && systemDarkQuery.matches ? "dark" : "light";
@@ -650,8 +542,8 @@
       } else {
         document.documentElement.setAttribute("data-theme", prefs.theme);
       }
-      els.themeMenu.querySelectorAll("[data-theme-choice]").forEach((btn) => {
-        btn.classList.toggle("selected", btn.dataset.themeChoice === prefs.theme);
+      els.segTheme.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === prefs.theme);
       });
       for (const iframe of sandboxFrames.values()) {
         if (iframe.contentWindow) {
@@ -685,7 +577,7 @@
     function updateDownloadButtonLabel() {
       const willZip = prefs.imageMode === "zip" && currentImages.length > 0 && prefs.visualMode === "compact";
       els.filenameExt.textContent = willZip ? ".zip" : ".md";
-      els.btnDownloadLabel.textContent = willZip ? t("downloadZip") : t("downloadMd");
+      els.btnDownloadLabel.textContent = willZip ? "Download .zip" : "Download .md";
     }
 
     function updateSettingsUiState() {
@@ -727,7 +619,11 @@
       const visibleFmKeys = ["title", "source", "platform", "exportedAt", "exporter"];
       if (report.account) visibleFmKeys.push("account");
       const fmActive = visibleFmKeys.filter((k) => prefs.frontmatter.fields[k]).length;
-      els.badgeFmCount.textContent = prefs.frontmatter.enabled ? `${fmActive}/${visibleFmKeys.length}` : t("visOff");
+      els.badgeFmCount.textContent = prefs.frontmatter.enabled ? `${fmActive}/${visibleFmKeys.length}` : "Off";
+
+      els.segTheme.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === prefs.theme);
+      });
 
       els.btnSyncScroll.classList.toggle("active", prefs.syncScroll);
       els.btnSyncScroll.setAttribute("aria-pressed", String(prefs.syncScroll));
@@ -977,71 +873,35 @@
       });
     });
 
-    // ── Dropdowns & Outside Click ────────────────────────────────
-    function closeAllDropdowns() {
-      els.langMenu.hidden = true;
-      els.btnLang.setAttribute("aria-expanded", "false");
-      els.themeMenu.hidden = true;
-      els.btnTheme.setAttribute("aria-expanded", "false");
-      setSettingsOpen(false);
-    }
-
-    els.btnLang.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = els.langMenu.hidden;
-      closeAllDropdowns();
-      els.langMenu.hidden = !willOpen;
-      els.btnLang.setAttribute("aria-expanded", String(willOpen));
-    });
-
-    els.btnTheme.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = els.themeMenu.hidden;
-      closeAllDropdowns();
-      els.themeMenu.hidden = !willOpen;
-      els.btnTheme.setAttribute("aria-expanded", String(willOpen));
-    });
-
-    els.langMenu.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-lang]");
-      if (!btn) return;
-      prefs.language = btn.dataset.lang;
-      savePrefs();
-      applyTranslations();
-      closeAllDropdowns();
-    });
-
-    els.themeMenu.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-theme-choice]");
-      if (!btn) return;
-      prefs.theme = btn.dataset.themeChoice;
-      savePrefs();
-      applyTheme();
-      closeAllDropdowns();
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".dropdown")) closeAllDropdowns();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeAllDropdowns();
-    });
-
-    // ── Settings Dropdown Toggle & Collapsibles ──────────────────
+    // ── Dropdown & Settings Toggle ───────────────────────────────
     function setSettingsOpen(open) {
       els.settingsPanel.hidden = !open;
       els.btnSettings.setAttribute("aria-expanded", String(open));
       els.btnSettings.classList.toggle("is-active", open);
     }
 
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#settings-dropdown")) setSettingsOpen(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setSettingsOpen(false);
+    });
+
     els.btnSettings.addEventListener("click", (e) => {
       e.stopPropagation();
-      const willOpen = els.settingsPanel.hidden;
-      closeAllDropdowns();
-      setSettingsOpen(willOpen);
+      setSettingsOpen(els.settingsPanel.hidden);
     });
     els.btnSettingsClose.addEventListener("click", () => {
       setSettingsOpen(false);
+    });
+
+    els.segTheme.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-theme-choice]");
+      if (!btn) return;
+      prefs.theme = btn.dataset.themeChoice;
+      savePrefs();
+      applyTheme();
+      updateSettingsUiState();
     });
 
     document.querySelectorAll(".section-card-header").forEach((hdr) => {
@@ -1119,7 +979,6 @@
       prefs = cloneDefaultPrefs();
       savePrefs();
       applyTheme();
-      applyTranslations();
       updateSettingsUiState();
       recomputeOutput();
     });
@@ -1131,7 +990,7 @@
     els.btnCopy.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(currentMarkdown);
-        showToast(t("copiedToast"));
+        showToast("Copied to clipboard");
       } catch {
         showToast("Clipboard unavailable");
       }
@@ -1154,7 +1013,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`${t("downloadedPrefix")}${artifact.filename}`);
+      showToast(`Downloaded ${artifact.filename}`);
     });
 
     window.addEventListener("message", (event) => {
@@ -1167,7 +1026,7 @@
     });
 
     applyTheme();
-    applyTranslations();
+    updateDownloadButtonLabel();
     updateSettingsUiState();
     mountLeftPane();
     recomputeOutput();
