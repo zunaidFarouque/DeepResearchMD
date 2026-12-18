@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visual Report Sandbox</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+    #visual-frame {
+      width: 100%;
+      height: 320px;
+      border: 0;
+      display: block;
+      overflow: hidden;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="visual-frame" sandbox="allow-scripts"></iframe>
+  <script>
+    (function () {
+      "use strict";
+      var frame = document.getElementById("visual-frame");
+      var currentId = null;
+
+      function injectBridge(rawHtml, theme) {
+        var imgCss = "<style>img{max-width:100%;height:auto;}</style>";
+        var bridge = [
+          "<script>",
+          "(function(){",
+          "  var t=" + JSON.stringify(theme || "light") + ";",
+          "  try{document.documentElement.setAttribute('data-theme',t);}catch(e){}",
+          "  function report(){",
+          "    var h=Math.max(",
+          "      document.documentElement?document.documentElement.scrollHeight:0,",
+          "      document.body?document.body.scrollHeight:0",
+          "    );",
+          "    if(h>0){parent.postMessage({type:'__DRM_INNER_HEIGHT',height:Math.ceil(h)},'*');}",
+          "  }",
+          "  function watchImages(){",
+          "    var imgs=document.querySelectorAll('img');",
+          "    for(var i=0;i<imgs.length;i++){",
+          "      if(!imgs[i].complete){",
+          "        imgs[i].addEventListener('load',report);",
+          "        imgs[i].addEventListener('error',report);",
+          "      }",
+          "    }",
+          "  }",
+          "  window.addEventListener('message',function(ev){",
+          "    if(ev.data&&ev.data.type==='APPLY_THEME'){",
+          "      try{document.documentElement.setAttribute('data-theme',ev.data.theme);}catch(e){}",
+          "      setTimeout(report,50);",
+          "    }",
+          "  });",
+          "  if(typeof ResizeObserver!=='undefined'){",
+          "    new ResizeObserver(report).observe(document.documentElement);",
+          "  }",
+          "  window.addEventListener('load',function(){watchImages();report();setTimeout(report,150);setTimeout(report,500);});",
+          "  if(document.readyState!=='loading'){watchImages();setTimeout(report,50);}",
+          "})();",
+          "<" + "/script>"
+        ].join("");
+
+        var out = rawHtml;
+        if (/<\/head>/i.test(out)) {
+          out = out.replace(/<\/head>/i, imgCss + "</head>");
+        } else {
+          out = imgCss + out;
+        }
+        if (/<\/body>/i.test(out)) {
+          return out.replace(/<\/body>/i, bridge + "</body>");
+        }
+        return out + bridge;
+      }
+
+      window.addEventListener("message", function (event) {
+        var data = event && event.data;
+        if (!data || typeof data !== "object") return;
+
+        if (data.type === "RENDER_VISUAL") {
+          currentId = data.id || null;
+          frame.srcdoc = injectBridge(data.html || "", data.theme || "light");
+          return;
+        }
+
+        if (data.type === "APPLY_THEME") {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage(
+              { type: "APPLY_THEME", theme: data.theme || "light" },
+              "*"
+            );
+          }
+          return;
+        }
+
+        if (data.type === "__DRM_INNER_HEIGHT" && typeof data.height === "number") {
+          var h = Math.max(120, Math.ceil(data.height));
+          frame.style.height = h + "px";
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(
+              { type: "VISUAL_HEIGHT", id: currentId, height: h },
+              "*"
+            );
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

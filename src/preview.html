@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepResearchMD — Export Preview</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icons/icon-48.png" alt="DeepResearchMD" class="brand-icon">
+      <div class="brand-text">
+        <span class="brand-name">DeepResearchMD</span>
+        <span class="brand-sub" id="report-meta-summary">Loading report…</span>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <div class="filename-group">
+        <label for="filename-input" class="sr-only">Export filename</label>
+        <input id="filename-input" type="text" class="filename-input" spellcheck="false" placeholder="gemini-report">
+        <span class="filename-ext" id="filename-ext">.md</span>
+      </div>
+
+      <button id="btn-settings" type="button" class="btn btn-ghost" aria-expanded="false" aria-controls="settings-drawer">
+        Settings
+      </button>
+      <button id="btn-theme" type="button" class="btn btn-ghost" title="Toggle Dark/Light Theme">
+        Theme
+      </button>
+      <button id="btn-copy" type="button" class="btn btn-secondary">
+        Copy
+      </button>
+      <button id="btn-download" type="button" class="btn btn-primary">
+        Download .md
+      </button>
+    </div>
+  </header>
+
+  <section id="settings-drawer" class="settings-drawer" hidden>
+    <div class="settings-grid">
+      <div class="settings-group">
+        <h3>Structure</h3>
+        <label class="toggle"><input type="checkbox" id="opt-citations" checked> Inline Citations ([^n])</label>
+        <label class="toggle"><input type="checkbox" id="opt-sources" checked> Sources Footer</label>
+        <label class="toggle"><input type="checkbox" id="opt-toc"> Table of Contents</label>
+        <label class="toggle"><input type="checkbox" id="opt-toc-links" checked> TOC Anchor Links</label>
+        <label class="toggle"><input type="checkbox" id="opt-sync-scroll" checked> Sync Heading Scroll</label>
+      </div>
+
+      <div class="settings-group">
+        <h3>Visual Reports &amp; Images</h3>
+        <label class="select-row">
+          <span>Visual Reports</span>
+          <select id="opt-visual-mode">
+            <option value="compact">AI-Compact</option>
+            <option value="raw">Raw HTML</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label class="select-row">
+          <span>Image Handling</span>
+          <select id="opt-image-mode">
+            <option value="zip">ZIP Assets</option>
+            <option value="base64">Base64 Inline</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="settings-group">
+        <h3>YAML Frontmatter</h3>
+        <label class="toggle"><input type="checkbox" id="opt-fm-enabled"> Include Frontmatter</label>
+        <div class="fm-fields">
+          <label class="toggle"><input type="checkbox" id="opt-fm-title" checked> title</label>
+          <label class="toggle"><input type="checkbox" id="opt-fm-source" checked> source</label>
+          <label class="toggle"><input type="checkbox" id="opt-fm-platform" checked> platform</label>
+          <label class="toggle"><input type="checkbox" id="opt-fm-account"> account</label>
+          <label class="toggle"><input type="checkbox" id="opt-fm-exportedAt" checked> exportedAt</label>
+          <label class="toggle"><input type="checkbox" id="opt-fm-exporter" checked> exporter</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="split-workspace">
+    <section class="pane" aria-label="Source Gemini HTML">
+      <div class="pane-header">
+        <span class="pane-title">Source · Gemini HTML</span>
+        <div class="segmented" role="tablist" aria-label="Left pane view">
+          <button type="button" class="seg-btn active" data-pane="left" data-view="rendered">Rendered</button>
+          <button type="button" class="seg-btn" data-pane="left" data-view="html">HTML</button>
+        </div>
+      </div>
+      <div id="left-rendered" class="pane-body prose"></div>
+      <pre id="left-html" class="pane-body code-view" hidden></pre>
+    </section>
+
+    <section class="pane" aria-label="Output Markdown">
+      <div class="pane-header">
+        <span class="pane-title">Output · Markdown</span>
+        <div class="segmented" role="tablist" aria-label="Right pane view">
+          <button type="button" class="seg-btn active" data-pane="right" data-view="preview">Preview</button>
+          <button type="button" class="seg-btn" data-pane="right" data-view="markdown">Markdown</button>
+        </div>
+      </div>
+      <div id="right-preview" class="pane-body prose"></div>
+      <pre id="right-markdown" class="pane-body code-view" hidden></pre>
+    </section>
+  </main>
+
+  <script src="../vendor/marked/marked.umd.js"></script>
+  <script src="../vendor/katex/katex.min.js"></script>
+  <script src="modules/markdown-guards.js"></script>
+  <script src="modules/visual-cleaner.js"></script>
+  <script src="parser.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>
