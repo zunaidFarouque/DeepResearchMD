@@ -6,6 +6,11 @@
   const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 
   let lastClickedReportContainer = null;
+  let isExporting = false;
+  const scannedReportUrls = new Set();
+  const PAGE_LOAD_TS = Math.floor(
+    (typeof performance !== "undefined" && performance.timeOrigin) || Date.now()
+  );
 
   function injectHostStyles() {
     if (document.getElementById("drm-host-styles")) return;
@@ -272,7 +277,10 @@
 
   async function requestVisualSources() {
     try {
-      const resp = await chrome.runtime.sendMessage({ type: "GET_VISUAL_SOURCES" });
+      const resp = await chrome.runtime.sendMessage({
+        type: "GET_VISUAL_SOURCES",
+        minTimestamp: PAGE_LOAD_TS - 2000
+      });
       return (resp && resp.sources) || {};
     } catch {
       return {};
@@ -377,35 +385,293 @@
     return clone.innerHTML;
   }
 
+  function createScopedProgressOverlay(panelEl, abortController, skipController) {
+    const host = document.createElement("div");
+    host.id = "drm-export-overlay-host";
+    const rect = panelEl && typeof panelEl.getBoundingClientRect === "function"
+      ? panelEl.getBoundingClientRect()
+      : null;
+
+    const top = rect && rect.height > 0 ? `${Math.max(0, rect.top)}px` : "0";
+    const left = rect && rect.width > 0 ? `${Math.max(0, rect.left)}px` : "0";
+    const width = rect && rect.width > 0 ? `${rect.width}px` : "100vw";
+    const height = rect && rect.height > 0 ? `${rect.height}px` : "100vh";
+
+    host.style.cssText = [
+      "position: fixed",
+      `top: ${top}`,
+      `left: ${left}`,
+      `width: ${width}`,
+      `height: ${height}`,
+      "z-index: 999999",
+      "pointer-events: auto"
+    ].join("; ");
+
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `
+      <style>
+        .backdrop {
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(9, 9, 11, 0.68);
+          backdrop-filter: blur(6px);
+          -webkit-backdrop-filter: blur(6px);
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          color: #fafafa;
+          box-sizing: border-box;
+          padding: 20px;
+        }
+        .card {
+          width: 100%;
+          max-width: 360px;
+          background: #18181b;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 14px;
+          padding: 20px 22px;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .top-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .spinner {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          border: 2.5px solid rgba(255, 255, 255, 0.18);
+          border-top-color: #818cf8;
+          animation: drm-spin 0.8s linear infinite;
+          flex-shrink: 0;
+        }
+        @keyframes drm-spin {
+          to { transform: rotate(360deg); }
+        }
+        .status {
+          font-size: 13.5px;
+          font-weight: 600;
+          line-height: 1.35;
+          color: #fafafa;
+        }
+        .helper {
+          font-size: 12px;
+          line-height: 1.4;
+          color: #a1a1aa;
+          margin: 0;
+        }
+        .track {
+          width: 100%;
+          height: 6px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.1);
+          overflow: hidden;
+        }
+        .fill {
+          height: 100%;
+          width: 0%;
+          border-radius: 999px;
+          background: #818cf8;
+          transition: width 0.18s ease;
+        }
+        .footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-top: 2px;
+        }
+        .meta {
+          font-size: 11.5px;
+          color: #a1a1aa;
+          font-variant-numeric: tabular-nums;
+        }
+        .btn-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+          justify-content: flex-end;
+        }
+        .skip-btn {
+          height: 30px;
+          padding: 0 11px;
+          border-radius: 7px;
+          border: 1px solid rgba(129, 140, 248, 0.45);
+          background: rgba(129, 140, 248, 0.16);
+          color: #e0e7ff;
+          font: 500 12px/1 inherit;
+          cursor: pointer;
+        }
+        .skip-btn:hover {
+          background: rgba(129, 140, 248, 0.28);
+        }
+        .skip-btn[hidden] {
+          display: none;
+        }
+        .cancel-btn {
+          height: 30px;
+          padding: 0 12px;
+          border-radius: 7px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(255, 255, 255, 0.06);
+          color: #fafafa;
+          font: 500 12.5px/1 inherit;
+          cursor: pointer;
+        }
+        .cancel-btn:hover {
+          background: rgba(255, 255, 255, 0.14);
+        }
+      </style>
+      <div class="backdrop" role="dialog" aria-modal="true" aria-label="Exporting report">
+        <div class="card">
+          <div class="top-row">
+            <div class="spinner" aria-hidden="true"></div>
+            <div class="status" id="drm-status">Preparing export…</div>
+          </div>
+          <p class="helper">Auto-scrolling report — please don't click inside the panel</p>
+          <div class="track"><div class="fill" id="drm-fill"></div></div>
+          <div class="footer">
+            <span class="meta" id="drm-meta">0%</span>
+            <div class="btn-row">
+              <button type="button" class="skip-btn" id="drm-skip" hidden>Export Now (Skip Remaining)</button>
+              <button type="button" class="cancel-btn" id="drm-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const statusEl = shadow.getElementById("drm-status");
+    const fillEl = shadow.getElementById("drm-fill");
+    const metaEl = shadow.getElementById("drm-meta");
+    const skipBtn = shadow.getElementById("drm-skip");
+    const cancelBtn = shadow.getElementById("drm-cancel");
+
+    const onSkip = () => {
+      if (skipController) skipController.abort();
+    };
+    const onCancel = () => {
+      abortController.abort();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        abortController.abort();
+      }
+    };
+
+    skipBtn.addEventListener("click", onSkip);
+    cancelBtn.addEventListener("click", onCancel);
+    document.addEventListener("keydown", onKeyDown, true);
+    document.body.appendChild(host);
+
+    return {
+      update({ percent = 0, message = "Exporting…", matchedCount = 0, totalCount = 0, elapsedWaitMs = 0 }) {
+        const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        statusEl.textContent = message;
+        fillEl.style.width = `${clamped}%`;
+        metaEl.textContent = totalCount > 0 ? `${clamped}% · ${matchedCount}/${totalCount} charts` : `${clamped}%`;
+        if (elapsedWaitMs >= 3500) {
+          skipBtn.hidden = false;
+        }
+      },
+      destroy() {
+        document.removeEventListener("keydown", onKeyDown, true);
+        if (host.parentNode) host.parentNode.removeChild(host);
+      }
+    };
+  }
+
   async function runExportPipeline() {
+    if (isExporting) {
+      return;
+    }
+
     const reportEl = selectReportBodyElement();
     if (!reportEl) {
       console.warn("[DeepResearchMD] Could not locate Deep Research report body.");
       return;
     }
 
-    const visualSources = await resolveVisualSourcesWithRetry(reportEl);
-    const title = extractTitle(reportEl);
-    const html = cloneAndPrepareReportDom(reportEl, visualSources);
-    const { sourcesTitle, sources } = extractSources();
+    const panelEl =
+      document.querySelector("deep-research-immersive-panel") ||
+      (reportEl.closest && reportEl.closest("deep-research-immersive-panel")) ||
+      reportEl;
+    const reportUrl = normalizeGeminiUrl(window.location.href);
 
-    const payload = {
-      title,
-      url: normalizeGeminiUrl(window.location.href),
-      platform: "Gemini Deep Research",
-      account: extractAccountEmail(),
-      theme: detectGeminiTheme(),
-      language: extractLanguage(),
-      exportedAt: new Date().toISOString(),
-      html,
-      sourcesTitle,
-      sources
-    };
+    isExporting = true;
+    const abortController = new AbortController();
+    const skipController = new AbortController();
+    const overlay = createScopedProgressOverlay(panelEl, abortController, skipController);
 
-    await chrome.runtime.sendMessage({
-      type: "STORE_PREVIEW_DATA",
-      data: payload
-    });
+    try {
+      let visualSources = {};
+      if (window.VisualHydrator) {
+        const res = await window.VisualHydrator.hydrateVisualReports({
+          panelEl,
+          reportEl,
+          reportUrl,
+          scannedUrls: scannedReportUrls,
+          requestVisualSources,
+          matchVisualSource: window.VisualCleaner && window.VisualCleaner.matchVisualSource,
+          signal: abortController.signal,
+          skipSignal: skipController.signal,
+          onProgress: (info) => overlay.update(info)
+        });
+        visualSources = res.sources || {};
+      } else {
+        visualSources = await resolveVisualSourcesWithRetry(reportEl);
+      }
+
+      if (abortController.signal.aborted) {
+        return;
+      }
+
+      console.debug("[DeepResearchMD] content fetched visual sources:", Object.keys(visualSources).length);
+      overlay.update({ percent: 96, message: "Building Markdown preview…" });
+      const title = extractTitle(reportEl);
+      const html = cloneAndPrepareReportDom(reportEl, visualSources);
+      const { sourcesTitle, sources } = extractSources();
+
+      const payload = {
+        title,
+        url: reportUrl,
+        platform: "Gemini Deep Research",
+        account: extractAccountEmail(),
+        theme: detectGeminiTheme(),
+        language: extractLanguage(),
+        exportedAt: new Date().toISOString(),
+        html,
+        sourcesTitle,
+        sources
+      };
+
+      if (abortController.signal.aborted) {
+        return;
+      }
+
+      overlay.update({ percent: 100, message: "Opening preview…" });
+      await chrome.runtime.sendMessage({
+        type: "STORE_PREVIEW_DATA",
+        data: payload
+      });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        showPageToast("Export cancelled.");
+        return;
+      }
+      throw err;
+    } finally {
+      overlay.destroy();
+      isExporting = false;
+    }
   }
 
   function injectMenuOptionIfApplicable(overlayPane) {

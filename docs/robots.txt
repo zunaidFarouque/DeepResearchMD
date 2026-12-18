@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zunaidfarouque.github.io/DeepResearchMD/sitemap.xml

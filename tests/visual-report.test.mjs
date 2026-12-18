@@ -456,3 +456,143 @@ test("matchVisualSource and replaceWebPreviewsWithVisualMarkers match by origin 
   assert.equal(markers[0].getAttribute("data-visual-title"), "Actual Chart Heading");
   assert.equal(markers[1].getAttribute("data-visual-title"), "Visual Report");
 });
+
+test("shim-hook captures synchronously from Gemini postMessage body and deduplicates createObjectURL", async () => {
+  const hookCode = fs.readFileSync(new URL("../src/modules/shim-hook.js", import.meta.url), "utf8");
+  const bridgeCode = fs.readFileSync(new URL("../src/modules/shim-bridge.js", import.meta.url), "utf8");
+
+  const listeners = new Map();
+  const sentMessages = [];
+  const win = {
+    location: {
+      href: "https://pm1.scf.usercontent.goog/gemini-code-immersive/shim.html?origin=gemini",
+      origin: "https://pm1.scf.usercontent.goog"
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatchEvent(ev) {
+      for (const fn of listeners.get(ev.type) || []) fn(ev);
+    }
+  };
+  class FakeBlob {
+    constructor(parts, opts) {
+      this._text = parts.join("");
+      this.type = opts?.type || "";
+    }
+    async text() {
+      return this._text;
+    }
+  }
+  const FakeURL = { createObjectURL: () => "blob:https://pm1.scf.usercontent.goog/uuid" };
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const ctx = {
+    window: win,
+    URL: FakeURL,
+    Blob: FakeBlob,
+    CustomEvent: FakeCustomEvent,
+    chrome: { runtime: { sendMessage: (m) => sentMessages.push(m) } },
+    Math,
+    Set,
+    setTimeout,
+    clearTimeout
+  };
+
+  vm.runInNewContext(bridgeCode, ctx);
+  vm.runInNewContext(hookCode, ctx);
+
+  const html = "<!DOCTYPE html><html><body><h1>Chart From postMessage</h1></body></html>";
+  // Untrusted origin should be ignored
+  win.dispatchEvent({
+    type: "message",
+    origin: "https://evil.example.com",
+    data: { body: html, mimeType: "text/html; charset=utf-8" }
+  });
+  assert.equal(sentMessages.length, 0);
+
+  // Trusted Gemini origin captures synchronously without createObjectURL
+  win.dispatchEvent({
+    type: "message",
+    origin: "https://gemini.google.com",
+    data: { body: html, mimeType: "text/html; charset=utf-8" }
+  });
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0].rawHtml, html);
+
+  // Subsequent createObjectURL with the same HTML must be deduplicated
+  FakeURL.createObjectURL(new FakeBlob([html], { type: "text/html; charset=utf-8" }));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(sentMessages.length, 1);
+});
+
+test("shim-hook falls back to obj.text() when FileReader hangs silently", async () => {
+  const hookCode = fs.readFileSync(new URL("../src/modules/shim-hook.js", import.meta.url), "utf8");
+  const bridgeCode = fs.readFileSync(new URL("../src/modules/shim-bridge.js", import.meta.url), "utf8");
+
+  const listeners = new Map();
+  const sentMessages = [];
+  const win = {
+    location: {
+      href: "https://hang1.scf.usercontent.goog/gemini-code-immersive/shim.html?origin=gemini",
+      origin: "https://hang1.scf.usercontent.goog"
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatchEvent(ev) {
+      for (const fn of listeners.get(ev.type) || []) fn(ev);
+    }
+  };
+  class FakeBlob {
+    constructor(parts, opts) {
+      this._text = parts.join("");
+      this.type = opts?.type || "";
+    }
+    async text() {
+      return this._text;
+    }
+  }
+  // Simulate Chrome silent FileReader stall: never invokes onload, onerror, or onabort
+  class HangingFileReader {
+    readAsText() {}
+  }
+  const FakeURL = { createObjectURL: () => "blob:https://hang1.scf.usercontent.goog/uuid" };
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const ctx = {
+    window: win,
+    URL: FakeURL,
+    Blob: FakeBlob,
+    FileReader: HangingFileReader,
+    CustomEvent: FakeCustomEvent,
+    chrome: { runtime: { sendMessage: (m) => sentMessages.push(m) } },
+    Math,
+    Set,
+    setTimeout,
+    clearTimeout
+  };
+
+  vm.runInNewContext(bridgeCode, ctx);
+  vm.runInNewContext(hookCode, ctx);
+
+  const html = "<!DOCTYPE html><html><body><h1>Recovered After FileReader Hang</h1></body></html>";
+  FakeURL.createObjectURL(new FakeBlob([html], { type: "text/html; charset=utf-8" }));
+
+  // Not yet fired immediately (FileReader is hanging)
+  assert.equal(sentMessages.length, 0);
+  // Watchdog fires at 250ms and recovers via obj.text()
+  await new Promise((r) => setTimeout(r, 320));
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0].rawHtml, html);
+});

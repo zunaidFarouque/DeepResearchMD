@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>DeepResearchMD — Export Gemini Deep Research to Markdown</title>
+  <meta name="description" content="Chrome extension to export Gemini Deep Research reports, interactive charts, LaTeX math, and citations into clean AI-ready Markdown and ZIP for Obsidian.">
+  <link rel="canonical" href="https://zunaidfarouque.github.io/DeepResearchMD/">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DeepResearchMD — Export Gemini Deep Research to Markdown">
+  <meta property="og:description" content="Export Gemini Deep Research reports, interactive Visual Reports, charts, LaTeX math, and citations to clean AI-ready Markdown & ZIP.">
+  <meta property="og:url" content="https://zunaidfarouque.github.io/DeepResearchMD/">
+  <meta property="og:image" content="https://zunaidfarouque.github.io/DeepResearchMD/assets/preview-screenshot.png">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DeepResearchMD — Export Gemini Deep Research to Markdown">
+  <meta name="twitter:description" content="Export Gemini Deep Research reports, interactive charts, LaTeX math, and citations into clean AI-ready Markdown & ZIP.">
+  <meta name="twitter:image" content="https://zunaidfarouque.github.io/DeepResearchMD/assets/preview-screenshot.png">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "DeepResearchMD",
+    "applicationCategory": "BrowserApplication",
+    "operatingSystem": "Chrome, Edge, Brave",
+    "softwareVersion": "1.0.0",
+    "url": "https://zunaidfarouque.github.io/DeepResearchMD/",
+    "downloadUrl": "https://github.com/zunaidFarouque/DeepResearchMD/releases/latest",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Md Zunaid Farouque",
+      "url": "https://github.com/zunaidFarouque"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="./" class="brand">
+        <img src="assets/icon.png" alt="DeepResearchMD logo">
+        <span>DeepResearchMD</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" type="button" class="btn btn-icon" aria-label="Toggle color theme" title="Toggle theme">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.2"/>
+            <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9"/>
+          </svg>
+        </button>
+        <a href="https://github.com/zunaidFarouque/DeepResearchMD" class="btn" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <span class="hero-badge">Manifest V3 · 100% Local &amp; MIT Open Source</span>
+        <h1>Export Gemini Deep Research to Clean, AI-Ready Markdown</h1>
+        <p class="hero-sub">
+          Turn Gemini Deep Research reports—including sandboxed interactive Visual Reports, diagrams, LaTeX math, and numbered citations—into clean Markdown and bundled ZIPs in one click.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="https://github.com/zunaidFarouque/DeepResearchMD/releases/latest" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">
+            Download Latest Release
+          </a>
+          <a href="https://github.com/zunaidFarouque/DeepResearchMD" class="btn btn-lg" target="_blank" rel="noopener noreferrer">
+            View on GitHub
+          </a>
+        </div>
+
+        <div class="browser-frame">
+          <div class="browser-chrome">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="browser-url">DeepResearchMD — Split-Pane Export Preview</span>
+          </div>
+          <img
+            id="hero-img"
+            class="hero-screenshot"
+            src="assets/preview-screenshot.png"
+            alt="DeepResearchMD split-pane preview showing sanitized Gemini HTML on the left and KaTeX Markdown on the right"
+          >
+          <div id="hero-fallback" class="screenshot-fallback">
+            <strong>Split-Pane Live Preview</strong>
+            <p>Drop <code>docs/assets/preview-screenshot.png</code> in to display your live extension screenshot here.</p>
+            <div class="screenshot-fallback-grid">
+              <div class="mock-pane">
+                <strong>Source · Gemini HTML</strong>
+                <p>Sanitized prose, single-line source rows, and live sandboxed Visual Reports.</p>
+              </div>
+              <div class="mock-pane">
+                <strong>Output · Markdown + KaTeX</strong>
+                <p>Distilled AI-Compact datasets, escaped currency <code>\$</code>, and interactive <code>[^1]</code> footnotes.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for Real Research Workflows</h2>
+          <p>Everything Gemini's built-in Docs copy misses—handled deterministically in your browser.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card">
+            <h3>AI-Compact Chart Distillation</h3>
+            <p>Captures sandboxed Gemini Visual Reports and distills ~4,000 tokens of layout HTML/CSS into clean tables, datasets, captions, and sources—or exports Raw HTML.</p>
+          </article>
+          <article class="card">
+            <h3>Interactive Left-Pane Sandbox</h3>
+            <p>Inspect Gemini's sanitized HTML alongside live sandboxed charts on the left while previewing rendered KaTeX or raw Markdown on the right with smooth sync scroll.</p>
+          </article>
+          <article class="card">
+            <h3>Collision-Free ZIP Bundling</h3>
+            <p>Packages extracted diagram PNGs under <code>assets/&lt;report&gt;_&lt;figure&gt;.png</code> alongside your <code>.md</code> file, or switch to inline Base64 or caption-only.</p>
+          </article>
+          <article class="card">
+            <h3>Currency-Safe KaTeX Math</h3>
+            <p>Preserves inline <code>$...$</code> and display <code>$$...$$</code> equations from <code>data-math</code> while escaping literal currency <code>$</code> as <code>\$</code> outside math and code.</p>
+          </article>
+          <article class="card">
+            <h3>Citations &amp; GFM Tables</h3>
+            <p>Maps <code>source-footnote</code> chips and <code>deep-research-source-lists</code> to numbered <code>[^n]</code> footnotes, GFM pipe tables, optional TOC, and YAML frontmatter.</p>
+          </article>
+          <article class="card">
+            <h3>100% Local &amp; Private</h3>
+            <p>Zero telemetry, zero remote servers, and offline-bundled <code>marked</code> and <code>KaTeX</code>. Your research never leaves your machine.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Before vs After -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Before vs. After: Visual Report Distillation</h2>
+          <p>Stop pasting bloated Angular wrappers and CSS boilerplate into Obsidian or other LLMs.</p>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <div class="compare-head">
+              <span>Before — Raw Gemini Visual Frame</span>
+              <span class="token-pill">~4,000 tokens</span>
+            </div>
+<pre><code>&lt;web-preview&gt;
+  &lt;iframe src="https://...scf.usercontent.goog/..."&gt;
+    &lt;style&gt;... 180 lines of layout CSS ...&lt;/style&gt;
+    &lt;div class="chart-shell flex-grid ..."&gt;...&lt;/div&gt;
+    &lt;script&gt;/* theme-sync + DOM boilerplate */&lt;/script&gt;
+  &lt;/iframe&gt;
+&lt;/web-preview&gt;</code></pre>
+          </div>
+
+          <div class="compare-card is-after">
+            <div class="compare-head">
+              <span>After — AI-Compact Markdown</span>
+              <span class="token-pill">~250 tokens</span>
+            </div>
+<pre><code>&gt; **Visual Report: Utility-Scale Storage Cost (2026)**
+&gt; - **Caption:** LFP turnkey CAPEX fell to \$108/kWh.
+&gt; - **Sources:** NREL ATB 2025, Lazard LCOS v11.0
+&gt;
+&gt; ```js
+&gt; const DATA = [{ tech: 'LFP', capex: 108 }];
+&gt; ```</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Step Install -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Install in 30 Seconds</h2>
+          <p>Works on Chrome, Edge, Brave, and any Chromium browser supporting Manifest V3.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="card">
+            <span class="step-num">1</span>
+            <h3>Download &amp; Unzip</h3>
+            <p>Grab <code>deepresearchmd-v1.0.0.zip</code> from <a href="https://github.com/zunaidFarouque/DeepResearchMD/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a> and extract it to a folder.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">2</span>
+            <h3>Load Unpacked</h3>
+            <p>Open <code>chrome://extensions</code>, enable <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and select the extracted folder.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">3</span>
+            <h3>Refresh &amp; Export</h3>
+            <p>Refresh any open Gemini tab once, open <strong>Share &amp; Export</strong> on a report, and click <strong>Export to Markdown</strong>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Does this send my Gemini chats to any server?</summary>
+            <p>No. 100% of extraction, Visual Report distillation, KaTeX rendering, and ZIP creation runs locally in your browser. There are no analytics or external servers. See the <a href="privacy.html">Privacy Policy</a>.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Why do I need to refresh Gemini once after installing?</summary>
+            <p>Gemini renders interactive Visual Reports inside sandboxed <code>scf.usercontent.goog</code> iframes that capture chart data at load time. Refreshing once after installation injects the capture hook into those frames.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does it work with Obsidian, Notion, and GitHub?</summary>
+            <p>Yes. Output uses standard GitHub Flavored Markdown (GFM) tables, fenced code blocks, <code>[^n]</code> footnotes, optional YAML frontmatter, and escaped currency <code>\$</code> so Obsidian and GitHub render math cleanly.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What happens if Gemini updates its UI?</summary>
+            <p>If Gemini changes its DOM classes or export menu selectors, please open an issue on <a href="https://github.com/zunaidFarouque/DeepResearchMD/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> with your Chrome version and the affected section.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Built by <strong>Md Zunaid Farouque</strong> · MIT License</span>
+      <div class="footer-links">
+        <a href="https://github.com/zunaidFarouque/DeepResearchMD" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <a href="https://github.com/zunaidFarouque/DeepResearchMD/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/zunaidFarouque/DeepResearchMD/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const saved = localStorage.getItem("drm_site_theme");
+      if (saved === "light" || saved === "dark") {
+        root.setAttribute("data-theme", saved);
+      }
+
+      const btn = document.getElementById("theme-toggle");
+      if (btn) {
+        btn.addEventListener("click", function () {
+          const current = root.getAttribute("data-theme");
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const next = current === "dark" ? "light" : current === "light" ? "dark" : prefersDark ? "light" : "dark";
+          root.setAttribute("data-theme", next);
+          localStorage.setItem("drm_site_theme", next);
+        });
+      }
+
+      const img = document.getElementById("hero-img");
+      const fallback = document.getElementById("hero-fallback");
+      if (img && fallback) {
+        img.addEventListener("error", function () {
+          img.style.display = "none";
+          fallback.classList.add("is-visible");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

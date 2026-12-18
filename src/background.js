@@ -32,16 +32,20 @@
         timestamp: Date.now()
       }
     });
+    console.debug("[DeepResearchMD] background cached:", key, message.origin || "");
     return { ok: true, key };
   }
 
-  async function getVisualSourcesForTab(storage, tabId) {
+  async function getVisualSourcesForTab(storage, tabId, minTimestamp = 0) {
     const prefix = `${VISUAL_PREFIX}${tabId}_`;
     const all = await storage.get(null);
     const sources = {};
 
     for (const [key, entry] of Object.entries(all || {})) {
       if (!key.startsWith(prefix) || !entry || typeof entry.rawHtml !== "string") {
+        continue;
+      }
+      if (minTimestamp > 0 && typeof entry.timestamp === "number" && entry.timestamp < minTimestamp) {
         continue;
       }
       const sourceKey = entry.frameUrl || entry.origin || key;
@@ -80,7 +84,8 @@
   }
 
   async function handleTabUpdated(storage, tabId, changeInfo) {
-    if (!changeInfo || !changeInfo.url) return 0;
+    if (!changeInfo || changeInfo.status !== "loading" || !changeInfo.url) return 0;
+
     const nextBase = getBaseUrl(changeInfo.url);
     const prevBase = tabBaseUrls.get(tabId);
     tabBaseUrls.set(tabId, nextBase);
@@ -130,7 +135,9 @@
 
     if (message.type === "GET_VISUAL_SOURCES") {
       const tabId = sender && sender.tab && sender.tab.id != null ? sender.tab.id : "unknown";
-      const sources = await getVisualSourcesForTab(storage, tabId);
+      const minTimestamp = typeof message.minTimestamp === "number" ? message.minTimestamp : 0;
+      const sources = await getVisualSourcesForTab(storage, tabId, minTimestamp);
+      console.debug("[DeepResearchMD] background returning sources:", Object.keys(sources).length);
       return { ok: true, sources };
     }
 

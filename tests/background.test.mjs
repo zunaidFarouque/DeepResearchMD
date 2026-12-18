@@ -58,6 +58,11 @@ test("background stores per-frame visual sources atomically without overwriting 
   assert.equal(Object.keys(tab42).length, 2);
   assert.equal(tab42["https://a.scf.usercontent.goog/shim.html"], "<h1>Chart 1</h1>");
   assert.equal(tab42["https://b.scf.usercontent.goog/shim.html"], "<h1>Chart 2</h1>");
+
+  // minTimestamp filters out stale entries from before the current page load
+  const futureCutoff = Date.now() + 10_000;
+  const filtered = await getVisualSourcesForTab(storage, 42, futureCutoff);
+  assert.equal(Object.keys(filtered).length, 0);
 });
 
 test("background cleans up visual sources on tab navigation, tab close, and stale sweep", async () => {
@@ -74,12 +79,25 @@ test("background cleans up visual sources on tab navigation, tab close, and stal
   assert.equal(`${VISUAL_PREFIX}10_1` in storage.store, false);
   assert.equal(`${VISUAL_PREFIX}10_2` in storage.store, true);
 
-  await handleTabUpdated(storage, 10, { url: "https://gemini.google.com/app/chat1#sec" });
-  await handleTabUpdated(storage, 10, { url: "https://gemini.google.com/app/chat1?hl=en" });
+  await handleTabUpdated(storage, 10, { status: "loading", url: "https://gemini.google.com/app/chat1#sec" });
+  await handleTabUpdated(storage, 10, { status: "loading", url: "https://gemini.google.com/app/chat1?hl=en" });
+  // First navigation sets prevBase and clears any prior cache; same-base query/hash updates do NOT clear
+  storage.store[`${VISUAL_PREFIX}10_2`] = { frameUrl: "https://b.scf.usercontent.goog/2", rawHtml: "fresh", timestamp: now };
+  await handleTabUpdated(storage, 10, { status: "loading", url: "https://gemini.google.com/app/chat1?hl=fr" });
   assert.equal(`${VISUAL_PREFIX}10_2` in storage.store, true);
 
+  // SPA route change without status: "loading" must NOT wipe cached visuals
   await handleTabUpdated(storage, 10, { url: "https://gemini.google.com/app/chat2" });
+  assert.equal(`${VISUAL_PREFIX}10_2` in storage.store, true);
+
+  // Full page navigation with status: "loading" and different base URL DOES clear
+  await handleTabUpdated(storage, 10, { status: "loading", url: "https://gemini.google.com/app/chat2" });
   assert.equal(`${VISUAL_PREFIX}10_2` in storage.store, false);
+
+  // Mid-load status: "loading" without url must NOT wipe cached visuals
+  storage.store[`${VISUAL_PREFIX}10_3`] = { frameUrl: "https://b.scf.usercontent.goog/3", rawHtml: "active", timestamp: now };
+  await handleTabUpdated(storage, 10, { status: "loading" });
+  assert.equal(`${VISUAL_PREFIX}10_3` in storage.store, true);
 
   await handleTabRemoved(storage, 20);
   assert.equal(`${VISUAL_PREFIX}20_1` in storage.store, false);

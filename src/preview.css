@@ -1,31 +1,31 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#fafafa, #09090b);
-  --surface: light-dark(#ffffff, #111113);
-  --surface-elevated: light-dark(#f4f4f5, #18181b);
-  --surface-hover: light-dark(#e4e4e7, #27272a);
-  --border: light-dark(rgba(9, 9, 11, 0.09), rgba(255, 255, 255, 0.09));
-  --border-strong: light-dark(rgba(9, 9, 11, 0.16), rgba(255, 255, 255, 0.16));
-  --text: light-dark(#09090b, #fafafa);
-  --text-secondary: light-dark(#52525b, #a1a1aa);
-  --text-muted: light-dark(#71717a, #71717a);
+  --bg: light-dark(#f3f3ef, #13151a);
+  --surface: light-dark(#f8f8f5, #181b21);
+  --surface-elevated: light-dark(#ecece6, #1f232b);
+  --surface-hover: light-dark(#e2e2da, #2a2f3a);
+  --border: light-dark(rgba(36, 41, 47, 0.1), rgba(214, 218, 227, 0.1));
+  --border-strong: light-dark(rgba(36, 41, 47, 0.18), rgba(214, 218, 227, 0.18));
+  --text: light-dark(#24292f, #d6dae3);
+  --text-secondary: light-dark(#57606a, #9ca3b0);
+  --text-muted: light-dark(#6e7781, #747b89);
 
-  --ink-btn-bg: light-dark(#18181b, #fafafa);
-  --ink-btn-fg: light-dark(#fafafa, #09090b);
-  --ink-btn-hover: light-dark(#27272a, #e4e4e7);
+  --ink-btn-bg: light-dark(#24292f, #e2e6ee);
+  --ink-btn-fg: light-dark(#f8f8f5, #14171d);
+  --ink-btn-hover: light-dark(#32383f, #cfd5e0);
 
-  --accent: light-dark(#2563eb, #60a5fa);
-  --accent-soft: light-dark(rgba(37, 99, 235, 0.09), rgba(96, 165, 250, 0.12));
-  --success: light-dark(#15803d, #4ade80);
-  --success-soft: light-dark(rgba(21, 128, 61, 0.08), rgba(74, 222, 128, 0.1));
+  --accent: light-dark(#3b5bdb, #748ffc);
+  --accent-soft: light-dark(rgba(59, 91, 219, 0.09), rgba(116, 143, 252, 0.13));
+  --success: light-dark(#15803d, #51cf66);
+  --success-soft: light-dark(rgba(21, 128, 61, 0.08), rgba(81, 207, 102, 0.1));
 
-  --code-bg: light-dark(#f4f4f5, #121215);
-  --table-stripe: light-dark(rgba(9, 9, 11, 0.025), rgba(255, 255, 255, 0.025));
-  --panel-shadow: light-dark(0 18px 44px rgba(9, 9, 11, 0.12), 0 22px 54px rgba(0, 0, 0, 0.6));
-  --panel-bg: light-dark(rgba(255, 255, 255, 0.92), rgba(24, 24, 27, 0.9));
+  --code-bg: light-dark(#efefea, #14171d);
+  --table-stripe: light-dark(rgba(36, 41, 47, 0.025), rgba(214, 218, 227, 0.025));
+  --panel-shadow: light-dark(0 18px 44px rgba(36, 41, 47, 0.12), 0 22px 54px rgba(0, 0, 0, 0.5));
+  --panel-bg: light-dark(rgba(248, 248, 245, 0.94), rgba(31, 35, 43, 0.94));
 
-  --scrollbar-thumb: light-dark(#d4d4d8, #3f3f46);
+  --scrollbar-thumb: light-dark(#c8c8c0, #3a404d);
   --scrollbar-track: transparent;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -515,6 +515,14 @@ body {
   text-decoration: underline;
 }
 
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 10px 0;
+}
+
 /* ── Interactive Footnotes ──────────────────────────────────── */
 .prose a[data-footnote-ref] {
   font-size: 0.78em;
@@ -657,19 +665,22 @@ body {
 /* ── Sandboxed Visual Reports ───────────────────────────────── */
 .drm-sandbox-wrap {
   margin: 18px auto;
-  border: 1px solid var(--border);
+  border: 1px solid light-dark(rgba(79, 70, 229, 0.24), rgba(129, 140, 248, 0.28));
+  border-left: 4px solid light-dark(#4f46e5, #818cf8);
   border-radius: 10px;
   overflow: hidden;
-  background: var(--surface);
+  background: light-dark(rgba(79, 70, 229, 0.03), rgba(129, 140, 248, 0.05));
 }
 
 .drm-sandbox-header {
-  padding: 7px 12px;
-  font-size: 11.5px;
+  padding: 5px 14px;
+  font-size: 10.5px;
   font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--surface-elevated);
-  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: light-dark(#4338ca, #c7d2fe);
+  background: light-dark(rgba(79, 70, 229, 0.07), rgba(129, 140, 248, 0.10));
+  border-bottom: 1px solid light-dark(rgba(79, 70, 229, 0.16), rgba(129, 140, 248, 0.20));
 }
 
 /* ── Highlighted Visual Report Sections in Markdown Preview ─── */
@@ -681,6 +692,7 @@ body {
   border-radius: 8px;
   background: light-dark(rgba(79, 70, 229, 0.045), rgba(129, 140, 248, 0.075));
   color: var(--text);
+  overflow: hidden;
 }
 
 .drm-sandbox-iframe {

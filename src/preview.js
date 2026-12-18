@@ -656,9 +656,7 @@
       sandboxFrames.clear();
       const effectiveTheme = resolveEffectiveTheme();
       const markers = els.leftRendered.querySelectorAll(
-        ".drm-visual-report[data-visual-html], .drm-visual-report[data-visual-source], " +
-        ".ext-visual-report[data-visual-html], .ext-visual-report[data-visual-source], " +
-        ".deepmark-visual-report[data-visual-html], .deepmark-visual-report[data-visual-source]"
+        ".drm-visual-report[data-visual-html], .drm-visual-report[data-visual-source]"
       );
       for (let i = 0; i < markers.length; i++) {
         const marker = markers[i];
@@ -680,7 +678,7 @@
 
         const header = document.createElement("div");
         header.className = "drm-sandbox-header";
-        header.textContent = title;
+        header.textContent = "Visual Report";
 
         const iframe = document.createElement("iframe");
         iframe.className = "drm-sandbox-iframe";
@@ -727,6 +725,22 @@
 
       els.rightMarkdown.textContent = currentMarkdown;
       els.rightPreview.innerHTML = renderMarkdownToHtmlWithMath(currentMarkdown);
+
+      if (currentImages.length > 0) {
+        const imageMap = new Map();
+        for (let i = 0; i < currentImages.length; i++) {
+          const item = currentImages[i];
+          if (item && item.path && item.src) {
+            imageMap.set(item.path, item.src);
+          }
+        }
+        els.rightPreview.querySelectorAll("img").forEach((imgEl) => {
+          const rawSrc = imgEl.getAttribute("src") || "";
+          if (imageMap.has(rawSrc)) {
+            imgEl.setAttribute("src", imageMap.get(rawSrc));
+          }
+        });
+      }
 
       els.rightPreview.querySelectorAll("blockquote").forEach((bq) => {
         const firstText = (bq.textContent || "").trim();
@@ -912,19 +926,59 @@
       });
     });
 
-    // ── Segmented View Toggles ───────────────────────────────────
+    // ── Segmented View Toggles (Preserve Scroll Position) ────────
     document.querySelectorAll(".segmented[role='tablist'] .seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const pane = btn.dataset.pane;
         const view = btn.dataset.view;
         document.querySelectorAll(`.seg-btn[data-pane="${pane}"]`).forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
+
         if (pane === "left") {
+          const oldEl = els.leftRendered.hidden ? els.leftHtml : els.leftRendered;
+          const newEl = view === "rendered" ? els.leftRendered : els.leftHtml;
+          if (oldEl === newEl) return;
+
+          const oldMax = Math.max(0, oldEl.scrollHeight - oldEl.clientHeight);
+          const ratio = oldMax > 0 ? oldEl.scrollTop / oldMax : 0;
+
           els.leftRendered.hidden = view !== "rendered";
           els.leftHtml.hidden = view !== "html";
+
+          ignoreScrollUntil.set(newEl, performance.now() + 100);
+          if (prefs.syncScroll && view === "rendered") {
+            const rightEl = getActiveRightScrollEl();
+            if (rightEl.scrollTop <= 5) {
+              newEl.scrollTop = 0;
+            } else {
+              newEl.scrollTop = interpolateAnchoredScroll(
+                rightEl.scrollTop,
+                getAnchorsForPane(rightEl),
+                getAnchorsForPane(newEl)
+              );
+            }
+          } else {
+            const newMax = Math.max(0, newEl.scrollHeight - newEl.clientHeight);
+            newEl.scrollTop = Math.round(ratio * newMax);
+          }
         } else {
+          const oldEl = els.rightPreview.hidden ? els.rightMarkdown : els.rightPreview;
+          const newEl = view === "preview" ? els.rightPreview : els.rightMarkdown;
+          if (oldEl === newEl) return;
+
+          const oldScrollTop = oldEl.scrollTop;
+          const oldAnchors = getAnchorsForPane(oldEl);
+
           els.rightPreview.hidden = view !== "preview";
           els.rightMarkdown.hidden = view !== "markdown";
+
+          ignoreScrollUntil.set(newEl, performance.now() + 100);
+          if (oldScrollTop <= 5) {
+            newEl.scrollTop = 0;
+          } else {
+            const newAnchors = getAnchorsForPane(newEl);
+            newEl.scrollTop = interpolateAnchoredScroll(oldScrollTop, oldAnchors, newAnchors);
+          }
         }
       });
     });

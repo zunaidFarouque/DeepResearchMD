@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run unit tests
+        run: node --test tests/
+
+      - name: Package production extension ZIP
+        id: package
+        run: |
+          SLUG=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("manifest.json","utf8")).name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""))')
+          VERSION=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("manifest.json","utf8")).version)')
+          ZIP_NAME="${SLUG}-v${VERSION}.zip"
+          zip -r "${ZIP_NAME}" \
+            manifest.json \
+            src/ \
+            vendor/ \
+            icons/ \
+            LICENSE \
+            THIRD_PARTY_LICENSES.md \
+            -x "*/.DS_Store" "*__MACOSX*"
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          ls -lh "${ZIP_NAME}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.package.outputs.zip_name }}
+          generate_release_notes: true

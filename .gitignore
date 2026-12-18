@@ -3,3 +3,9 @@ copied items/
 *.zip
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*.log
+GITHUB_SEO_CHECKLIST.md

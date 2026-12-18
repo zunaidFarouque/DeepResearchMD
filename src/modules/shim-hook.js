@@ -10,6 +10,57 @@
 
   const origCreateObjectURL = URL.createObjectURL.bind(URL);
   const captured = [];
+  const activeReaders = new Set(); // Keep strong refs so V8/Chrome cannot GC pending FileReaders
+  const capturedHashes = new Set();
+
+  function isHtmlPayload(text, mime) {
+    if (typeof text !== "string" || !text) return false;
+    const head = text.slice(0, 512);
+    return (
+      (mime && mime.includes("text/html")) ||
+      /<!doctype\s+html|<html[\s>]|<div[\s>]|<img[\s>]/i.test(head) ||
+      /<img[\s>]/i.test(text)
+    );
+  }
+
+  function recordAndDispatch(text, mime, via) {
+    if (!isHtmlPayload(text, mime)) {
+      return false;
+    }
+    const dedupKey = `${text.length}:${text.slice(0, 64)}:${text.slice(-64)}`;
+    if (capturedHashes.has(dedupKey)) {
+      return true;
+    }
+    capturedHashes.add(dedupKey);
+    const payload = {
+      frameUrl: window.location.href,
+      origin: window.location.origin || "",
+      rawHtml: text
+    };
+    captured.push(payload);
+    console.debug("[DeepResearchMD] shim-hook captured:", via, payload.frameUrl, text.length);
+    dispatchPayload(payload);
+    return true;
+  }
+
+  window.addEventListener("message", (e) => {
+    // Primary synchronous capture from Gemini shim postMessage (immune to FileReader/Blob hangs)
+    try {
+      const d = e.data;
+      if (
+        d &&
+        typeof d === "object" &&
+        typeof d.body === "string" &&
+        d.body.length > 0 &&
+        (!e.origin || e.origin === "https://gemini.google.com")
+      ) {
+        const mime = typeof d.mimeType === "string" ? d.mimeType.toLowerCase() : "";
+        recordAndDispatch(d.body, mime, "postMessage-body");
+      }
+    } catch {
+      // Never break host postMessage handling
+    }
+  });
 
   function dispatchPayload(payload) {
     window.dispatchEvent(
@@ -29,38 +80,60 @@
     const blobUrl = origCreateObjectURL(obj);
 
     try {
-      if (
-        obj &&
-        typeof Blob !== "undefined" &&
-        obj instanceof Blob &&
-        typeof obj.text === "function"
-      ) {
-        const mime = (obj.type || "").toLowerCase();
-        const frameUrl = window.location.href;
-        const origin = window.location.origin || "";
+      const isBlob = typeof Blob !== "undefined" && obj instanceof Blob;
+      const mime = obj && typeof obj.type === "string" ? obj.type.toLowerCase() : "";
+      const hasText = obj && typeof obj.text === "function";
 
-        obj
-          .text()
-          .then((text) => {
-            if (typeof text !== "string" || !text) return;
-            const head = text.slice(0, 512);
-            const looksLikeHtml =
-              mime.includes("text/html") ||
-              /<!doctype\s+html|<html[\s>]|<div[\s>]|<img[\s>]/i.test(head) ||
-              /<img[\s>]/i.test(text);
-            if (!looksLikeHtml) return;
+      if (obj && isBlob && hasText) {
+        let settled = false;
+        const handleHtmlText = (text, via) => {
+          if (settled) return;
+          settled = true;
+          if (typeof text !== "string" || !text) {
+            return;
+          }
+          recordAndDispatch(text, mime, via);
+        };
 
-            const payload = {
-              frameUrl,
-              origin,
-              rawHtml: text
-            };
-            captured.push(payload);
-            dispatchPayload(payload);
-          })
-          .catch(() => {
-            // Ignore blob read errors so host execution is never disrupted
-          });
+        const runTextFallback = (via) => {
+          if (settled || typeof obj.text !== "function") return;
+          obj
+            .text()
+            .then((t) => handleHtmlText(t, via))
+            .catch(() => {});
+        };
+
+        if (typeof FileReader === "function") {
+          const reader = new FileReader();
+          activeReaders.add(reader);
+          const release = () => {
+            activeReaders.delete(reader);
+          };
+          const watchdog = setTimeout(() => {
+            if (!settled) {
+              runTextFallback("obj.text-watchdog");
+            }
+          }, 250);
+
+          reader.onload = () => {
+            clearTimeout(watchdog);
+            release();
+            handleHtmlText(reader.result, "FileReader");
+          };
+          reader.onerror = () => {
+            clearTimeout(watchdog);
+            release();
+            runTextFallback("obj.text-fallback");
+          };
+          reader.onabort = () => {
+            clearTimeout(watchdog);
+            release();
+            runTextFallback("obj.text-onabort");
+          };
+          reader.readAsText(obj);
+        } else {
+          runTextFallback("obj.text");
+        }
       }
     } catch {
       // Never break URL.createObjectURL return value

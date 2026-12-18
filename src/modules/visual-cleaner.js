@@ -859,7 +859,10 @@
     for (let i = 0; i < previews.length; i++) {
       const wp = previews[i];
       const iframe = wp.querySelector("iframe");
-      const src = iframe ? iframe.getAttribute("src") || iframe.src || "" : "";
+      const src =
+        (iframe ? iframe.getAttribute("src") || iframe.src || "" : "") ||
+        (wp.getAttribute && wp.getAttribute("data-drm-src")) ||
+        "";
 
       const matched = matchVisualSourceEntry(src, visualSources, usedKeys);
       if (matched) usedKeys.add(matched.key);

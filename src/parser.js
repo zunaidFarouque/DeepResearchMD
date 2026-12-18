@@ -379,12 +379,7 @@
 
       const tag = node.tagName.toLowerCase();
 
-      if (
-        node.classList &&
-        (node.classList.contains("drm-visual-report") ||
-          node.classList.contains("ext-visual-report") ||
-          node.classList.contains("deepmark-visual-report"))
-      ) {
+      if (node.classList && node.classList.contains("drm-visual-report")) {
         return renderVisualMarker(node);
       }
 
