@@ -5,6 +5,25 @@ All notable changes to **DeepResearchMD** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-18
+
+### Fixed
+- **Visual Report Capture Under Slow Networks (`src/modules/shim-hook.js`, `src/visual-hydrator.js`)**:
+  - Added synchronous capture from Gemini's `postMessage` (`data.body`) payload (immune to silent `FileReader` stalls in sandboxed iframes).
+  - Kept strong references to active `FileReader` instances and added a `250ms` watchdog fallback to `Blob.text()`.
+  - Replaced `1.5s` round-robin scrolling with index-based **park-and-dwell** scrolling so slow-loading charts finish hydrating without being virtualized mid-load.
+- **Re-Exporting Already-Loaded Visuals After Idle Sessions (`src/modules/shim-hook.js`, `src/modules/shim-bridge.js`, `src/visual-hydrator.js`, `src/background.js`)**:
+  - Added on-demand `DRM_REQUEST_REBROADCAST` handshake so live iframes immediately re-send cached HTML (or fall back to live DOM) when the background cache is missing.
+  - Updated `sweepStaleVisualSources()` to preserve entries for currently open tabs (`chrome.tabs.query({})`).
+- **Accidental GFM Strikethrough on Approximation Tildes (`src/modules/markdown-guards.js`, `src/parser.js`)**:
+  - Added `escapeSingleTildes()` to escape single literal `~` (e.g., `~$292/kWh` … `~$2.6–$2.7 billion`) as `\~` outside code and math while preserving `~~strikethrough~~`.
+
+### Docs
+- Added the `DeepResearchMD` Bento showcase banner (`docs/assets/banner.png`) to `README.md`.
+
+### Tests
+- Expanded automated `node:test` coverage from 35 to 40 passing tests.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

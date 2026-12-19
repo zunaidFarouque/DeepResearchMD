@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { hydrateVisualReports, inspectVisualLoadingState } = require("../src/visual-hydrator.js");
+const { hydrateVisualReports, inspectVisualLoadingState, requestFrameRebroadcast } = require("../src/visual-hydrator.js");
 const { matchVisualSource } = require("../src/modules/visual-cleaner.js");
 
 function makeMockPanel(srcs = []) {
@@ -420,4 +420,35 @@ test("park-and-dwell scrolls only to pending containers, stays until loaded or d
   assert.equal(scrolled.some((s) => s.id === "already"), false);
   // Parked on slowA, stayed put without ping-ponging, then advanced immediately to slowB once slowA matched
   assert.deepEqual(scrolled.map((s) => s.id), ["slowA", "slowB"]);
+});
+
+test("requestFrameRebroadcast pings only uncached mounted iframes and throttles repeats", () => {
+  const pings = [];
+  const makeIframe = (src, id) => ({
+    src,
+    getAttribute: (a) => (a === "src" ? src : null),
+    contentWindow: {
+      postMessage: (msg, target) => pings.push({ id, msg, target })
+    }
+  });
+  const cached = makeIframe("https://cached.scf.usercontent.goog/shim.html", "cached");
+  const missing = makeIframe("https://missing.scf.usercontent.goog/shim.html", "missing");
+  const panel = {
+    querySelectorAll: (sel) => (sel.includes("iframe") ? [cached, missing] : [])
+  };
+  const pingedMap = new WeakMap();
+  const sources = { "https://cached.scf.usercontent.goog/shim.html": "<html/>" };
+
+  let t = 1000;
+  assert.equal(requestFrameRebroadcast(panel, sources, matchVisualSource, pingedMap, 3000, () => t), 1);
+  assert.deepEqual(pings, [{ id: "missing", msg: { type: "DRM_REQUEST_REBROADCAST" }, target: "*" }]);
+
+  // Throttled within 3000ms
+  t = 2500;
+  assert.equal(requestFrameRebroadcast(panel, sources, matchVisualSource, pingedMap, 3000, () => t), 0);
+
+  // Allowed again after 3000ms
+  t = 4500;
+  assert.equal(requestFrameRebroadcast(panel, sources, matchVisualSource, pingedMap, 3000, () => t), 1);
+  assert.equal(pings.length, 2);
 });

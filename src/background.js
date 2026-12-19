@@ -65,12 +65,25 @@
     return keysToRemove.length;
   }
 
-  async function sweepStaleVisualSources(storage, now = Date.now(), ttlMs = STALE_TTL_MS) {
+  async function sweepStaleVisualSources(storage, now = Date.now(), ttlMs = STALE_TTL_MS, activeTabIds = null) {
     const all = await storage.get(null);
     const staleKeys = [];
+    const activeSet =
+      activeTabIds instanceof Set
+        ? activeTabIds
+        : Array.isArray(activeTabIds)
+          ? new Set(activeTabIds.map(String))
+          : null;
 
     for (const [key, entry] of Object.entries(all || {})) {
       if (!key.startsWith(VISUAL_PREFIX)) continue;
+      // Preserve visual cache for tabs that are still open so long sessions never lose exports
+      if (activeSet) {
+        const rest = key.slice(VISUAL_PREFIX.length);
+        const sep = rest.indexOf("_");
+        const tabIdStr = sep > 0 ? rest.slice(0, sep) : rest;
+        if (activeSet.has(tabIdStr)) continue;
+      }
       const ts = entry && typeof entry.timestamp === "number" ? entry.timestamp : 0;
       if (!ts || now - ts > ttlMs) {
         staleKeys.push(key);
@@ -172,13 +185,26 @@
       });
     }
 
+    const sweepWithOpenTabs = async () => {
+      let openIds = null;
+      if (chrome.tabs && typeof chrome.tabs.query === "function") {
+        try {
+          const tabs = await chrome.tabs.query({});
+          openIds = new Set(tabs.filter((t) => t && t.id != null).map((t) => String(t.id)));
+        } catch {
+          openIds = null;
+        }
+      }
+      await sweepStaleVisualSources(storage, Date.now(), STALE_TTL_MS, openIds);
+    };
+
     if (chrome.runtime.onStartup) {
       chrome.runtime.onStartup.addListener(() => {
-        sweepStaleVisualSources(storage).catch(() => {});
+        sweepWithOpenTabs().catch(() => {});
       });
     }
 
-    sweepStaleVisualSources(storage).catch(() => {});
+    sweepWithOpenTabs().catch(() => {});
   }
 
   const api = {

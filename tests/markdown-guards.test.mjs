@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const {
   escapeCurrencyDollars,
+  escapeSingleTildes,
   protectFencedCodeBlocks,
   normalizeMarkdownOutsideFences,
   extractProtectedMath
@@ -17,6 +18,14 @@ test("escapeCurrencyDollars escapes literal $ without double-escaping", () => {
   assert.equal(
     escaped,
     "PSH costs (\\$742/kW powerhouse, \\$467/kW electromechanical, and \\$656/kW contingency) scale to (\\$76/kWh). Already escaped: \\$100."
+  );
+});
+
+test("escapeSingleTildes escapes single literal ~ without double-escaping or touching ~~strikethrough~~", () => {
+  const input = "Bid (~$292/kWh) and capex (~$2.6–$2.7B, ~$75/kWh). Already: \\~50. Keep ~~deleted~~.";
+  assert.equal(
+    escapeSingleTildes(input),
+    "Bid (\\~$292/kWh) and capex (\\~$2.6–$2.7B, \\~$75/kWh). Already: \\~50. Keep ~~deleted~~."
   );
 });
 

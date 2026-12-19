@@ -14,6 +14,19 @@
   }
 
   /**
+   * Escape single literal `~` characters (e.g. `~$292/kWh` ... `~$2.6B`) as `\~`
+   * so GFM/marked never treats a pair of approximation tildes as `<del>` strikethrough.
+   * Leaves double-tilde `~~strikethrough~~` and already-escaped `\~` untouched.
+   *
+   * @param {string} text
+   * @returns {string}
+   */
+  function escapeSingleTildes(text) {
+    if (typeof text !== "string" || !text) return "";
+    return text.replace(/(?<!\\)(?<!~)~(?!~)/g, "\\~");
+  }
+
+  /**
    * Split Markdown into fenced code blocks (` ``` ` / ` ~~~ `, any leading indentation)
    * and non-fence chunks, applying `transformFn` strictly to non-fence chunks.
    *
@@ -115,6 +128,7 @@
 
   const api = {
     escapeCurrencyDollars,
+    escapeSingleTildes,
     protectFencedCodeBlocks,
     normalizeMarkdownOutsideFences,
     extractProtectedMath

@@ -119,3 +119,18 @@ test("STORE_PREVIEW_DATA persists previewData and opens preview tab", async () =
   assert.equal(opened, true);
   assert.deepEqual(storage.store.previewData, { title: "Test" });
 });
+
+test("sweepStaleVisualSources preserves entries belonging to currently open tabs", async () => {
+  const now = 5_000_000_000;
+  const storage = createMemoryStorage({
+    [`${VISUAL_PREFIX}101_1`]: { frameUrl: "https://a.scf.usercontent.goog/1", rawHtml: "openTab", timestamp: now - 10_000_000 },
+    [`${VISUAL_PREFIX}202_1`]: { frameUrl: "https://b.scf.usercontent.goog/2", rawHtml: "closedTab", timestamp: now - 10_000_000 },
+    [`${VISUAL_PREFIX}303_1`]: { frameUrl: "https://c.scf.usercontent.goog/3", rawHtml: "freshClosed", timestamp: now - 1_000 }
+  });
+
+  const swept = await sweepStaleVisualSources(storage, now, 3_600_000, new Set(["101"]));
+  assert.equal(swept, 1);
+  assert.equal(`${VISUAL_PREFIX}101_1` in storage.store, true);
+  assert.equal(`${VISUAL_PREFIX}202_1` in storage.store, false);
+  assert.equal(`${VISUAL_PREFIX}303_1` in storage.store, true);
+});

@@ -177,6 +177,10 @@
   function convertHtmlToMarkdown(input, options = {}) {
     const { guards, cleaner } = getDependencies();
     const escapeCurrencyDollars = guards.escapeCurrencyDollars;
+    const escapeSingleTildes =
+      typeof guards.escapeSingleTildes === "function"
+        ? guards.escapeSingleTildes
+        : (t) => String(t || "").replace(/(?<!\\)(?<!~)~(?!~)/g, "\\~");
     const normalizeMarkdownOutsideFences = guards.normalizeMarkdownOutsideFences;
 
     const opts = {
@@ -234,7 +238,7 @@
     function renderInlineText(text, ctx) {
       if (!text) return "";
       if (ctx.inCode || ctx.inMath) return text;
-      return escapeCurrencyDollars(text);
+      return escapeSingleTildes(escapeCurrencyDollars(text));
     }
 
     function renderTable(tableEl, ctx) {

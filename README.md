@@ -21,13 +21,7 @@
 
 ---
 
-<!--
-  TODO: Drop 2-3 screenshots into docs/assets/:
-  1. docs/assets/preview-screenshot.png  (Split-pane preview with a Visual Report + KaTeX math)
-  2. docs/assets/settings-dropdown.png   (Settings dropdown showing Visual/Image/Frontmatter toggles)
-  3. docs/assets/gemini-menu.png         (Gemini Share & Export menu with "Export to Markdown")
--->
-![Split-Pane Export Preview](docs/assets/preview-screenshot.png)
+![DeepResearchMD — Export Gemini Deep Research to clean, math-safe Markdown](docs/assets/banner.png)
 
 ---
 

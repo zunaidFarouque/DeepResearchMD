@@ -35,12 +35,31 @@
     const frameUrl = detail.frameUrl || window.location.href;
     const origin = detail.origin || window.location.origin || "";
     const key = hashPayload(frameUrl, detail.rawHtml);
-    if (sentKeys.has(key)) {
+    const force = Boolean(detail.forceRebroadcast);
+    if (!force && sentKeys.has(key)) {
       return;
     }
     sentKeys.add(key);
 
-    sendToBackground(frameUrl, origin, detail.rawHtml, "DRM_VISUAL_SOURCE");
+    sendToBackground(frameUrl, origin, detail.rawHtml, force ? "DRM_VISUAL_SOURCE_REBROADCAST" : "DRM_VISUAL_SOURCE");
+  });
+
+  function sendDomFallback(via, force = false) {
+    if (typeof document === "undefined" || !document.body) return;
+    const hasRenderedVisual = Boolean(document.body.querySelector("img[src], svg"));
+    if (!hasRenderedVisual) return;
+    const rawHtml = document.documentElement ? document.documentElement.outerHTML : "";
+    if (!rawHtml) return;
+    const frameUrl = window.location.href;
+    const origin = window.location.origin || "";
+    const key = hashPayload(frameUrl, rawHtml);
+    if (!force && sentKeys.has(key)) return;
+    sentKeys.add(key);
+    sendToBackground(frameUrl, origin, rawHtml, via);
+  }
+
+  window.addEventListener("DRM_VISUAL_REBROADCAST_EMPTY", () => {
+    sendDomFallback("rebroadcast-dom-fallback", true);
   });
 
   window.dispatchEvent(new CustomEvent("DRM_BRIDGE_READY"));
@@ -49,17 +68,8 @@
   if (typeof document !== "undefined") {
     window.addEventListener("load", () => {
       setTimeout(() => {
-        if (sentKeys.size > 0 || !document.body) return;
-        const hasRenderedVisual = Boolean(document.body.querySelector("img[src], svg"));
-        if (!hasRenderedVisual) return;
-        const rawHtml = document.documentElement ? document.documentElement.outerHTML : "";
-        if (!rawHtml) return;
-        const frameUrl = window.location.href;
-        const origin = window.location.origin || "";
-        const key = hashPayload(frameUrl, rawHtml);
-        if (sentKeys.has(key)) return;
-        sentKeys.add(key);
-        sendToBackground(frameUrl, origin, rawHtml, "load-fallback");
+        if (sentKeys.size > 0) return;
+        sendDomFallback("load-fallback", false);
       }, 800);
     });
   }

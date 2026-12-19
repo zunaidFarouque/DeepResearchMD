@@ -38,6 +38,24 @@ test("renderMarkdownToHtmlWithMath renders real LaTeX with KaTeX while leaving e
   assert.doesNotMatch(html, /katex-error/);
 });
 
+test("escaped single approximation tildes never trigger GFM strikethrough in preview", () => {
+  const raw =
+    "Rongke Power's RMB 1.958/Wh (~$292/kWh) 4-hour bid and CNY 19.24 billion (~$2.6–$2.7 billion, roughly $720–$750/kW and ~$75/kWh). Also keep ~~real deleted~~.";
+  const md = MarkdownGuards.escapeSingleTildes(MarkdownGuards.escapeCurrencyDollars(raw));
+  const html = renderMarkdownToHtmlWithMath(md, {
+    MarkdownGuards,
+    marked,
+    katex
+  });
+
+  // No accidental paragraph-spanning <del>
+  assert.doesNotMatch(html, /<del>[^<]*\$292\/kWh/);
+  assert.match(html, /\(~\$292\/kWh\)/);
+  assert.match(html, /\(~\$2\.6–\$2\.7 billion/);
+  // Intentional double-tilde strikethrough still works
+  assert.match(html, /<del>real deleted<\/del>/);
+});
+
 test("buildDownloadArtifact packages ZIP when imageMode is zip and images exist, otherwise .md", () => {
   const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
   const zipArtifact = buildDownloadArtifact({

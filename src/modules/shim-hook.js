@@ -44,16 +44,25 @@
   }
 
   window.addEventListener("message", (e) => {
-    // Primary synchronous capture from Gemini shim postMessage (immune to FileReader/Blob hangs)
     try {
       const d = e.data;
-      if (
-        d &&
-        typeof d === "object" &&
-        typeof d.body === "string" &&
-        d.body.length > 0 &&
-        (!e.origin || e.origin === "https://gemini.google.com")
-      ) {
+      if (!d || typeof d !== "object") return;
+      if (e.origin && e.origin !== "https://gemini.google.com") return;
+
+      // On-demand rebroadcast when background cache was swept or cleared while iframe stays alive
+      if (d.type === "DRM_REQUEST_REBROADCAST") {
+        if (captured.length > 0) {
+          for (let i = 0; i < captured.length; i++) {
+            dispatchPayload({ ...captured[i], forceRebroadcast: true });
+          }
+        } else {
+          window.dispatchEvent(new CustomEvent("DRM_VISUAL_REBROADCAST_EMPTY"));
+        }
+        return;
+      }
+
+      // Primary synchronous capture from Gemini shim postMessage (immune to FileReader/Blob hangs)
+      if (typeof d.body === "string" && d.body.length > 0) {
         const mime = typeof d.mimeType === "string" ? d.mimeType.toLowerCase() : "";
         recordAndDispatch(d.body, mime, "postMessage-body");
       }

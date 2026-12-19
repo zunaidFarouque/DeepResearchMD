@@ -250,6 +250,35 @@
     };
   }
 
+  function requestFrameRebroadcast(panelEl, cachedSources = {}, matchFn = defaultMatchSource, pingedMap = null, minIntervalMs = 3000, nowFn = () => Date.now()) {
+    if (!panelEl || typeof panelEl.querySelectorAll !== "function") return 0;
+    const iframes = Array.from(panelEl.querySelectorAll('iframe[src*="usercontent.goog"]'));
+    const matcher = matchFn || defaultMatchSource;
+    const currentTime = nowFn();
+    let pinged = 0;
+
+    for (let i = 0; i < iframes.length; i++) {
+      const iframe = iframes[i];
+      const src = (typeof iframe.getAttribute === "function" && iframe.getAttribute("src")) || iframe.src || "";
+      if (!src || matcher(src, cachedSources)) continue;
+      if (pingedMap) {
+        const lastAt = pingedMap.get(iframe) || 0;
+        if (lastAt > 0 && currentTime - lastAt < minIntervalMs) continue;
+        pingedMap.set(iframe, currentTime);
+      }
+      if (iframe.contentWindow && typeof iframe.contentWindow.postMessage === "function") {
+        try {
+          iframe.contentWindow.postMessage({ type: "DRM_REQUEST_REBROADCAST" }, "*");
+          pinged++;
+        } catch {
+          // Ignore cross-origin postMessage restrictions if frame is detached
+        }
+      }
+    }
+
+    return pinged;
+  }
+
   async function hydrateVisualReports(options) {
     const {
       panelEl,
@@ -278,9 +307,17 @@
     }
 
     const scopeEl = panelEl || reportEl;
+    const pingedFrames = new WeakMap();
     let sources = await requestVisualSources();
     if (signal && signal.aborted) {
       throw createAbortError();
+    }
+
+    // Immediate on-demand rebroadcast for already-mounted iframes missing from background cache
+    if (requestFrameRebroadcast(scopeEl, sources, matchVisualSource, pingedFrames, 3000, now) > 0) {
+      await sleep(150, signal, skipSignal);
+      if (signal && signal.aborted) throw createAbortError();
+      sources = await requestVisualSources();
     }
 
     const initialState = inspectVisualLoadingState(scopeEl, sources, matchVisualSource);
@@ -402,6 +439,8 @@
           if (signal && signal.aborted) {
             throw createAbortError();
           }
+          // Ask any mounted-but-uncached live iframe to re-send its in-memory visual source
+          requestFrameRebroadcast(scopeEl, sources, matchVisualSource, pingedFrames, 3000, now);
           state = inspectVisualLoadingState(scopeEl, sources, matchVisualSource);
 
           const currentHeight = scroller.scrollHeight || 0;
@@ -549,6 +588,7 @@
     findScrollableContainer,
     abortableSleep,
     inspectVisualLoadingState,
+    requestFrameRebroadcast,
     hydrateVisualReports
   };
 

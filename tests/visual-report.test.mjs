@@ -596,3 +596,69 @@ test("shim-hook falls back to obj.text() when FileReader hangs silently", async 
   assert.equal(sentMessages.length, 1);
   assert.equal(sentMessages[0].rawHtml, html);
 });
+
+test("shim-hook and shim-bridge re-send cached HTML on DRM_REQUEST_REBROADCAST bypassing dedup", () => {
+  const hookCode = fs.readFileSync(new URL("../src/modules/shim-hook.js", import.meta.url), "utf8");
+  const bridgeCode = fs.readFileSync(new URL("../src/modules/shim-bridge.js", import.meta.url), "utf8");
+
+  const listeners = new Map();
+  const sentMessages = [];
+  const win = {
+    location: {
+      href: "https://rebroad.scf.usercontent.goog/gemini-code-immersive/shim.html?origin=gemini",
+      origin: "https://rebroad.scf.usercontent.goog"
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatchEvent(ev) {
+      for (const fn of listeners.get(ev.type) || []) fn(ev);
+    }
+  };
+  const FakeURL = { createObjectURL: () => "blob:https://rebroad.scf.usercontent.goog/uuid" };
+  class FakeCustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  }
+  const ctx = {
+    window: win,
+    URL: FakeURL,
+    CustomEvent: FakeCustomEvent,
+    chrome: { runtime: { sendMessage: (m) => sentMessages.push(m) } },
+    Math,
+    Set,
+    setTimeout,
+    clearTimeout
+  };
+
+  vm.runInNewContext(bridgeCode, ctx);
+  vm.runInNewContext(hookCode, ctx);
+
+  const html = "<!DOCTYPE html><html><body><h1>Live Visual</h1></body></html>";
+  win.dispatchEvent({
+    type: "message",
+    origin: "https://gemini.google.com",
+    data: { body: html, mimeType: "text/html; charset=utf-8" }
+  });
+  assert.equal(sentMessages.length, 1);
+
+  // Untrusted origin rebroadcast request must be ignored
+  win.dispatchEvent({
+    type: "message",
+    origin: "https://evil.example.com",
+    data: { type: "DRM_REQUEST_REBROADCAST" }
+  });
+  assert.equal(sentMessages.length, 1);
+
+  // Trusted rebroadcast bypasses shim-bridge sentKeys dedup and re-sends to background
+  win.dispatchEvent({
+    type: "message",
+    origin: "https://gemini.google.com",
+    data: { type: "DRM_REQUEST_REBROADCAST" }
+  });
+  assert.equal(sentMessages.length, 2);
+  assert.equal(sentMessages[1].rawHtml, html);
+});
