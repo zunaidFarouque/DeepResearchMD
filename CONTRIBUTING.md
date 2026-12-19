@@ -1,6 +1,6 @@
 # Contributing to DeepResearchMD
 
-Thank you for your interest in contributing to **DeepResearchMD**!
+Bug reports, selector fixes, and pull requests are welcome.
 
 ## Local Development Setup
 
@@ -17,13 +17,13 @@ Thank you for your interest in contributing to **DeepResearchMD**!
 
 ## Running Tests
 
-DeepResearchMD uses Node.js's built-in test runner (`node:test`, Node 20+ / 22+ recommended) with zero runtime dependencies required for tests:
+DeepResearchMD uses Node's built-in test runner (`node:test`, Node 20+ / 22+). No extra test packages are needed.
 
 ```bash
-node --test tests/
+node --test tests/*.test.mjs
 ```
 
-All tests must pass before submitting a pull request.
+Run the suite before opening a pull request.
 
 ## Reporting Broken Gemini DOM Selectors
 
@@ -31,7 +31,7 @@ Gemini updates its web UI periodically. If export stops working or misses elemen
 
 1. Open a [Bug Report](.github/ISSUE_TEMPLATE/bug_report.md).
 2. Include your **Chrome version**, **extension version**, and note whether **Gemini changed its UI/selectors**.
-3. If possible, inspect the relevant element in Chrome DevTools (`Elements` tab) and paste the anonymized outer HTML tag/class structure (e.g., `deep-research-immersive-panel`, `deep-research-source-lists`, `source-footnote`, `web-preview`, `[data-test-id="export-menu-button"]`).
+3. If you can, inspect the broken element in Chrome DevTools (`Elements` tab). Paste the anonymized outer HTML tag and class structure (for example, `deep-research-immersive-panel`, `deep-research-source-lists`, `source-footnote`, `web-preview`, or `[data-test-id="export-menu-button"]`).
 
 ## Pull Request Guidelines
 

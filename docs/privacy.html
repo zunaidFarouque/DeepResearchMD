@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Privacy Policy — DeepResearchMD</title>
-  <meta name="description" content="Privacy Policy for DeepResearchMD Chrome Extension: 100% local processing, zero telemetry, zero remote servers.">
+  <meta name="description" content="Privacy Policy for DeepResearchMD: local processing in your browser, no telemetry, and no remote servers.">
   <link rel="canonical" href="https://zunaidfarouque.github.io/DeepResearchMD/privacy.html">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="stylesheet" href="styles.css">
@@ -39,20 +39,20 @@
   <main class="prose-page">
     <h1>Privacy Policy</h1>
     <p><strong>Effective Date:</strong> December 18, 2026 · <strong>Author:</strong> Md Zunaid Farouque (<a href="https://github.com/zunaidFarouque" target="_blank" rel="noopener noreferrer">@zunaidFarouque</a>)</p>
-    <p>DeepResearchMD is a 100% local, privacy-first Chrome extension.</p>
+    <p>DeepResearchMD runs locally in your browser. It collects no analytics, crash reports, or personal data.</p>
 
     <h2>Data Collection &amp; Network Activity</h2>
     <ul>
-      <li><strong>Zero Analytics or Telemetry:</strong> DeepResearchMD does not collect usage metrics, crash reports, behavioral analytics, or personal identifiers.</li>
-      <li><strong>Zero Remote Servers:</strong> 100% of HTML extraction, LaTeX/math protection, Visual Report distillation, Markdown conversion, preview rendering, and <code>.zip</code> archive creation runs locally inside your browser. No report content, prompts, URLs, or account metadata ever leaves your device.</li>
-      <li><strong>No Third-Party Network Requests:</strong> All libraries (<code>marked</code> and <code>KaTeX</code> + fonts) are bundled locally inside <code>vendor/</code>.</li>
+      <li><strong>No Analytics or Telemetry:</strong> The extension does not track usage, clicks, errors, or identity.</li>
+      <li><strong>No Remote Servers:</strong> Extraction, math protection, chart distillation, preview rendering, and <code>.zip</code> creation all run on your device. Your reports, prompts, URLs, and account details never leave your browser.</li>
+      <li><strong>No External Requests:</strong> <code>marked</code>, <code>KaTeX</code>, and its fonts are bundled offline inside <code>vendor/</code>.</li>
     </ul>
 
     <h2>Why Each Permission Is Required</h2>
     <ul>
-      <li><strong><code>host_permissions</code> (<code>https://gemini.google.com/*</code> &amp; <code>https://*.scf.usercontent.goog/*</code>):</strong> Allows injecting the <em>Export to Markdown</em> menu item on Gemini Deep Research pages and capturing Visual Report frame HTML locally in memory across Gemini's sandboxed chart iframes.</li>
-      <li><strong><code>storage</code>:</strong> Used exclusively with <code>chrome.storage.local</code> to hand off the exported report payload to the local preview tab and save your export preferences (theme, frontmatter fields, TOC, citation, visual, and image modes).</li>
-      <li><strong><code>unlimitedStorage</code>:</strong> Reports with multiple Visual Reports and rasterized PNGs can exceed Chrome's default 10 MB <code>chrome.storage.local</code> quota. Temporary per-frame visual caches are automatically cleared on tab navigation, tab close, and via a 1-hour startup sweep.</li>
+      <li><strong><code>host_permissions</code> (<code>https://gemini.google.com/*</code> &amp; <code>https://*.scf.usercontent.goog/*</code>):</strong> Adds the <em>Export to Markdown</em> button on Gemini pages and reads sandboxed Visual Report frame HTML locally in memory.</li>
+      <li><strong><code>storage</code>:</strong> Uses <code>chrome.storage.local</code> to pass the exported report to the preview tab and save your export preferences.</li>
+      <li><strong><code>unlimitedStorage</code>:</strong> Reports with multiple Visual Reports and rasterized PNGs can pass Chrome's default 10 MB storage quota. Temporary caches clear on tab close or navigation, and a startup sweep drops orphaned entries older than one hour while keeping open tabs.</li>
     </ul>
   </main>
 

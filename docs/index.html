@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>DeepResearchMD — Export Gemini Deep Research to Markdown</title>
-  <meta name="description" content="Chrome extension to export Gemini Deep Research reports, interactive charts, LaTeX math, and citations into clean AI-ready Markdown and ZIP for Obsidian.">
+  <meta name="description" content="Chrome extension that exports Gemini Deep Research reports, interactive charts, LaTeX math, and citations into clean Markdown and ZIP for Obsidian.">
   <link rel="canonical" href="https://zunaidfarouque.github.io/DeepResearchMD/">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="stylesheet" href="styles.css">
@@ -13,15 +13,15 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="DeepResearchMD — Export Gemini Deep Research to Markdown">
-  <meta property="og:description" content="Export Gemini Deep Research reports, interactive Visual Reports, charts, LaTeX math, and citations to clean AI-ready Markdown & ZIP.">
+  <meta property="og:description" content="Export Gemini Deep Research reports, interactive charts, LaTeX math, and citations to clean Markdown and ZIP.">
   <meta property="og:url" content="https://zunaidfarouque.github.io/DeepResearchMD/">
-  <meta property="og:image" content="https://zunaidfarouque.github.io/DeepResearchMD/assets/preview-screenshot.png">
+  <meta property="og:image" content="https://zunaidfarouque.github.io/DeepResearchMD/assets/banner.png">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DeepResearchMD — Export Gemini Deep Research to Markdown">
-  <meta name="twitter:description" content="Export Gemini Deep Research reports, interactive charts, LaTeX math, and citations into clean AI-ready Markdown & ZIP.">
-  <meta name="twitter:image" content="https://zunaidfarouque.github.io/DeepResearchMD/assets/preview-screenshot.png">
+  <meta name="twitter:description" content="Export Gemini Deep Research reports, interactive charts, LaTeX math, and citations into clean Markdown and ZIP.">
+  <meta name="twitter:image" content="https://zunaidfarouque.github.io/DeepResearchMD/assets/banner.png">
 
   <!-- Structured Data -->
   <script type="application/ld+json">
@@ -31,7 +31,7 @@
     "name": "DeepResearchMD",
     "applicationCategory": "BrowserApplication",
     "operatingSystem": "Chrome, Edge, Brave",
-    "softwareVersion": "1.0.0",
+    "softwareVersion": "1.0.1",
     "url": "https://zunaidfarouque.github.io/DeepResearchMD/",
     "downloadUrl": "https://github.com/zunaidFarouque/DeepResearchMD/releases/latest",
     "license": "https://opensource.org/licenses/MIT",
@@ -78,10 +78,10 @@
     <!-- Hero -->
     <section class="hero">
       <div class="container">
-        <span class="hero-badge">Manifest V3 · 100% Local &amp; MIT Open Source</span>
-        <h1>Export Gemini Deep Research to Clean, AI-Ready Markdown</h1>
+        <span class="hero-badge">Manifest V3 · Local &amp; MIT Open Source</span>
+        <h1>Export Gemini Deep Research to Clean Markdown</h1>
         <p class="hero-sub">
-          Turn Gemini Deep Research reports—including sandboxed interactive Visual Reports, diagrams, LaTeX math, and numbered citations—into clean Markdown and bundled ZIPs in one click.
+          Turn Gemini Deep Research reports into clean Markdown and ZIP archives in one click. Interactive Visual Reports, diagrams, LaTeX math, and numbered citations stay intact.
         </p>
 
         <div class="hero-ctas">
@@ -101,12 +101,12 @@
           <img
             id="hero-img"
             class="hero-screenshot"
-            src="assets/preview-screenshot.png"
-            alt="DeepResearchMD split-pane preview showing sanitized Gemini HTML on the left and KaTeX Markdown on the right"
+            src="assets/banner.png"
+            alt="DeepResearchMD workflow banner showing one-click export in Gemini and the split-pane preview with Visual Reports and Markdown"
           >
           <div id="hero-fallback" class="screenshot-fallback">
             <strong>Split-Pane Live Preview</strong>
-            <p>Drop <code>docs/assets/preview-screenshot.png</code> in to display your live extension screenshot here.</p>
+            <p>Add <code>docs/assets/banner.png</code> to show the extension preview banner here.</p>
             <div class="screenshot-fallback-grid">
               <div class="mock-pane">
                 <strong>Source · Gemini HTML</strong>
@@ -127,33 +127,33 @@
       <div class="container">
         <div class="section-head">
           <h2>Built for Real Research Workflows</h2>
-          <p>Everything Gemini's built-in Docs copy misses—handled deterministically in your browser.</p>
+          <p>Everything Gemini's built-in Docs copy misses, handled locally in your browser.</p>
         </div>
 
         <div class="features-grid">
           <article class="card">
             <h3>AI-Compact Chart Distillation</h3>
-            <p>Captures sandboxed Gemini Visual Reports and distills ~4,000 tokens of layout HTML/CSS into clean tables, datasets, captions, and sources—or exports Raw HTML.</p>
+            <p>Grabs sandboxed Visual Reports and distills ~4,000 tokens of layout HTML into clean tables, captions, and sources. Switch to Raw HTML when you want the full widget.</p>
           </article>
           <article class="card">
             <h3>Interactive Left-Pane Sandbox</h3>
-            <p>Inspect Gemini's sanitized HTML alongside live sandboxed charts on the left while previewing rendered KaTeX or raw Markdown on the right with smooth sync scroll.</p>
+            <p>View Gemini's sanitized HTML and live charts on the left, rendered KaTeX or raw Markdown on the right. Heading-anchored sync scroll keeps both panes aligned.</p>
           </article>
           <article class="card">
-            <h3>Collision-Free ZIP Bundling</h3>
-            <p>Packages extracted diagram PNGs under <code>assets/&lt;report&gt;_&lt;figure&gt;.png</code> alongside your <code>.md</code> file, or switch to inline Base64 or caption-only.</p>
+            <h3>Readable ZIP Bundling</h3>
+            <p>Saves diagram PNGs under <code>assets/&lt;report&gt;_&lt;figure&gt;.png</code> next to your <code>.md</code> file. You can also inline them as Base64 or omit images.</p>
           </article>
           <article class="card">
             <h3>Currency-Safe KaTeX Math</h3>
-            <p>Preserves inline <code>$...$</code> and display <code>$$...$$</code> equations from <code>data-math</code> while escaping literal currency <code>$</code> as <code>\$</code> outside math and code.</p>
+            <p>Keeps <code>$...$</code> and <code>$$...$$</code> equations from <code>data-math</code>. Escapes stray <code>$</code> signs and single <code>~</code> tildes in prose so prices never break rendering.</p>
           </article>
           <article class="card">
             <h3>Citations &amp; GFM Tables</h3>
-            <p>Maps <code>source-footnote</code> chips and <code>deep-research-source-lists</code> to numbered <code>[^n]</code> footnotes, GFM pipe tables, optional TOC, and YAML frontmatter.</p>
+            <p>Turns <code>source-footnote</code> chips and <code>deep-research-source-lists</code> into <code>[^n]</code> footnotes. Supports GFM tables, optional TOC, and YAML frontmatter.</p>
           </article>
           <article class="card">
-            <h3>100% Local &amp; Private</h3>
-            <p>Zero telemetry, zero remote servers, and offline-bundled <code>marked</code> and <code>KaTeX</code>. Your research never leaves your machine.</p>
+            <h3>Local &amp; Private</h3>
+            <p>No telemetry, no remote servers, and offline-bundled <code>marked</code> and <code>KaTeX</code>. Your research never leaves your machine.</p>
           </article>
         </div>
       </div>
@@ -211,7 +211,7 @@
           <article class="card">
             <span class="step-num">1</span>
             <h3>Download &amp; Unzip</h3>
-            <p>Grab <code>deepresearchmd-v1.0.0.zip</code> from <a href="https://github.com/zunaidFarouque/DeepResearchMD/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a> and extract it to a folder.</p>
+            <p>Grab <code>deepresearchmd-v1.0.1.zip</code> from <a href="https://github.com/zunaidFarouque/DeepResearchMD/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a> and extract it to a folder.</p>
           </article>
           <article class="card">
             <span class="step-num">2</span>
@@ -237,7 +237,7 @@
         <div class="faq-list">
           <details class="faq-item">
             <summary>Does this send my Gemini chats to any server?</summary>
-            <p>No. 100% of extraction, Visual Report distillation, KaTeX rendering, and ZIP creation runs locally in your browser. There are no analytics or external servers. See the <a href="privacy.html">Privacy Policy</a>.</p>
+            <p>No. Extraction, distillation, KaTeX rendering, and ZIP creation all run in your browser. There are no analytics or external servers. See the <a href="privacy.html">Privacy Policy</a>.</p>
           </details>
           <details class="faq-item">
             <summary>Why do I need to refresh Gemini once after installing?</summary>

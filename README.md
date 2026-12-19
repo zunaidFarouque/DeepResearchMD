@@ -1,7 +1,7 @@
 <div align="center">
   <img src="icons/icon-128.png" alt="DeepResearchMD Icon" width="84" height="84" />
   <h1>DeepResearchMD</h1>
-  <p><strong>Export Gemini Deep Research reports—including interactive Visual Reports, charts, diagrams, LaTeX math, and citations—to clean, AI-ready Markdown &amp; ZIP.</strong></p>
+  <p><strong>Export Gemini Deep Research reports to clean Markdown and ZIP. Charts, diagrams, LaTeX math, and citations come along intact.</strong></p>
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
@@ -27,18 +27,18 @@
 
 ## Why This Extension?
 
-- **Interactive Visual Reports & Charts:** Captures Gemini's sandboxed Generative UI charts (`scf.usercontent.goog` frames) and distills them into **AI-Compact** datasets—stripping ~4,000+ tokens of layout HTML/CSS noise down to clean data for Obsidian or other LLMs—or exports **Raw HTML**.
-- **Generated Diagrams & Smart Asset Bundling:** Automatically packages diagram PNGs into a `.zip` with collision-free semantic filenames (`assets/<report-slug>_<figure-slug>.png`), or lets you switch to inline `Base64` or caption-only (`Off`).
-- **Math & Currency Safe:** Preserves Gemini's `data-math` LaTeX (`$...$` / `$$...$$`) while escaping literal currency `$` signs (`\$`) outside math and code blocks so financial reports never trigger KaTeX parse errors.
-- **Live Split-Pane Preview:** Compare Gemini's sanitized HTML + live sandboxed interactive charts on the left against rendered/raw Markdown on the right, with heading-anchored smooth sync scroll and view-switch scroll preservation.
-- **Complete Citations, Tables & Code Protection:** Converts `source-footnote` chips and `deep-research-source-lists` into interactive `[^n]` footnotes, preserves GFM pipe tables, supports optional YAML frontmatter and CJK-safe TOC, and protects fenced code blocks (` ``` ` and `~~~`).
+- **Visual Reports & Charts:** Grabs Gemini's sandboxed charts (`scf.usercontent.goog`) and distills them into compact tables and data blocks. That cuts roughly 4,000+ tokens of layout HTML noise before you paste into Obsidian or another LLM. Switch to **Raw HTML** if you want the full widget source.
+- **Diagrams & Assets:** Saves diagram PNGs into a `.zip` with readable filenames (`assets/<report-slug>_<figure-slug>.png`). You can also inline them as `Base64` or drop the images (`Off`).
+- **Math & Currency Safe:** Keeps Gemini's `data-math` LaTeX (`$...$` / `$$...$$`). Escapes stray `$` signs (`\$`) and single `~` tildes (`\~`) in prose so prices and ranges never break KaTeX or turn into strikethrough.
+- **Split-Pane Preview:** Shows Gemini's sanitized HTML and live charts on the left, Markdown on the right. Scroll sync anchors to headings so both panes stay lined up.
+- **Citations, Tables & Code:** Turns `source-footnote` chips and `deep-research-source-lists` into `[^n]` footnotes. Preserves GFM pipe tables, fenced code blocks (` ``` ` and `~~~`), optional YAML frontmatter, and a CJK-safe table of contents.
 
 ---
 
 ## How to Install
 
 ### Option A (Recommended — From GitHub Releases)
-1. Download `deepresearchmd-v1.0.0.zip` from [**Latest Releases**](https://github.com/zunaidFarouque/DeepResearchMD/releases/latest).
+1. Download `deepresearchmd-v1.0.1.zip` from [**Latest Releases**](https://github.com/zunaidFarouque/DeepResearchMD/releases/latest).
 2. Unzip the archive to a permanent folder.
 3. Open `chrome://extensions` in Chrome and enable **Developer mode** (top-right).
 4. Click **Load unpacked** and select the unzipped folder.
@@ -79,9 +79,9 @@ Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, 
 
 ## Privacy & Permissions
 
-- **100% Local Processing:** All DOM parsing, LaTeX/math handling, Visual Report distillation, and ZIP packaging run locally in your browser.
-- **Zero Telemetry & Zero Servers:** No analytics, no tracking, and no external network requests—`marked` and `KaTeX` are bundled offline in `vendor/`.
-- **Minimal Permissions:** `host_permissions` (`gemini.google.com`, `*.scf.usercontent.goog`), `storage`, and `unlimitedStorage` are used solely for local extraction and tab handoff. See [PRIVACY.md](PRIVACY.md) for the full breakdown.
+- **Local Processing:** Parsing, math handling, chart distillation, and ZIP packaging all run in your browser.
+- **No Servers or Tracking:** There are no analytics and no outbound requests. `marked` and `KaTeX` are bundled offline under `vendor/`.
+- **Minimal Permissions:** `host_permissions` (`gemini.google.com`, `*.scf.usercontent.goog`), `storage`, and `unlimitedStorage` only support local extraction and handing off the export to the preview tab. See [PRIVACY.md](PRIVACY.md) for details.
 
 ---
 
@@ -89,7 +89,7 @@ Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, 
 
 ```bash
 # Run the full unit test suite (Node.js 20+ / 22+, zero test dependencies)
-node --test tests/
+node --test tests/*.test.mjs
 ```
 
 ### Project Layout
@@ -99,6 +99,7 @@ node --test tests/
 ├── src/
 │   ├── background.js           # MV3 service worker (per-frame visual cache & cleanup)
 │   ├── content.js              # Gemini menu injection, DOM & source extraction
+│   ├── visual-hydrator.js      # Lazy-iframe scroll, stall handling & rebroadcast
 │   ├── parser.js               # HTML -> Markdown converter (math, tables, TOC, YAML)
 │   ├── preview.html / .css / .js  # Split-pane preview UI, sync scroll, ZIP/MD export
 │   ├── visual-sandbox.html     # Sandboxed iframe renderer for left-pane Visual Reports
